@@ -10,8 +10,8 @@ that shows the current one, docked project pages, and a draggable wall of artwor
 
 - [Vite](https://vite.dev), [React 19](https://react.dev) and TypeScript in strict mode
 - Plain CSS, kept in `src/styles` (the design lives there; nothing is generated)
-- WebGL2 for the artwork wall, the ink field over the Home card and the stage photo on the About card; 2D
-  canvas for the grain and the code-glyph hero
+- WebGL2 for the artwork wall and the ink field over the Home and About frames; 2D canvas for the grain and
+  the code-glyph hero
 - Self-hosted type: Gambetta, Monsieur La Doulaise, B612 Mono, League Gothic and Literata (licences sit beside the files in
   `public/media/fonts`)
 - No other runtime dependencies
@@ -38,9 +38,10 @@ src/
   reel/                   the typed sequences that drive the site: player, project pane, wall, phone sheet,
                           keyboard, startup. They write to one store React renders from and animate the
                           elements the components register.
-  film/                   grain, cursor and timecode loop; the leader; the split cut; tweens; the page tint
+  film/                   grain, cursor and timecode loop; the split cut; tweens; the page tint (and the old
+                          leader, which no longer plays)
   wall/                   the WebGL wall and the canvas effects
-  gl/                     shared WebGL2 plumbing (context, loop, pointer), the ink field (Home, and the About card's photo)
+  gl/                     shared WebGL2 plumbing (context, loop, pointer) and the ink field; `tracer.ts` is unused
   styles/                 fonts, project pages, core, layout, wall
 public/                   static files served as they are: icons, `404.html`, `echoes.pdf`, `media/`
 scripts/prerender.ts      runs after the build: one HTML file per route, each with its own head, plus the sitemap
@@ -83,9 +84,8 @@ preview image, so GitHub Pages answers each address directly and a shared link p
 | `/art`            | The artwork wall                                          |
 | `/art/<photo-id>` | A piece, enlarged over the wall                           |
 | `/index`          | The player with every section unfolded                    |
-| `/?tint=grey`     | A grey leader                                             |
 
-The leader no longer plays; the name at the top left returns to the Home card. Links of the old shape
+The name at the top left returns to the Home card. Links of the old shape
 (`/?open=<id>`, `/?art=<id>`, `/?about`) still work: the address is rewritten to the path once the site is up.
 
 Links to the site before 2026 (`/portfolio/<id>`, `/creative`) and paths with a trailing slash are redirected
