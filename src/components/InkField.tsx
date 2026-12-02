@@ -18,12 +18,11 @@ export function InkField() {
     if (!el || !on) return
     const q = (sel: string) => document.querySelector(sel)
     const fx = mountInkField(el, {
-      /* the name's block, the About card's stack and its photo (a hidden frame measures empty and takes no slot),
-         the HUD corners with text in them; the phone bar on phones */
+      /* the name's block, the About card's stack (a hidden frame measures empty and takes no slot), the HUD corners
+         with text in them; the phone bar on phones */
       shades: () => [
         { el: q("#pl-home .ph-text"), pad: 24, k: 0.7 },
         { el: q("#pl-about .pa-text"), pad: 24, k: 0.7 },
-        { el: q("#pl-about .pa-fig"), pad: 0, k: 0.4 },
         { el: q("#hud .h-tl"), pad: 14, k: 0.65 },
         { el: q("#hud .h-bl"), pad: 14, k: 0.65 },
         { el: q("#hud .h-br"), pad: 14, k: 0.65 },

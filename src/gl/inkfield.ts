@@ -70,8 +70,8 @@ void main(){
 }`
 
 /* the print: each cell picks a glyph by its density through a 4x4 Bayer threshold, bone turning to the page light
-   in the highlights, dimmed under the boxes the page hands over (the name, the photo, the HUD corners) so words stay
-   clear and the face stays a face; the dimming eases back out over uSoft px so no box shows */
+   in the highlights, dimmed under the boxes the page hands over (the name, the About stack, the HUD corners) so words
+   stay clear; the dimming eases back out over uSoft px so no box shows */
 const GLYPH_FS = `#version 300 es
 precision highp float;
 out vec4 o;

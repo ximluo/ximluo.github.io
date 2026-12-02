@@ -410,14 +410,13 @@ body.m-proj #blist .lr:hover{opacity:1}
 .pl-card{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;box-shadow:0 0 0 1px rgba(236,235,230,.14);border-radius:var(--r-l);overflow:hidden}
 .pl-card[hidden]{display:none}
 #player[data-kind=card] #pl-meta dd{white-space:normal}
-/* the title card: a grid, the text left and the stage photo right (stacked on a phone). The card is sized in
+/* the title card: the text across the whole card. The card is sized in
    container units so the name stays on one line at any sidebar width; this frame shows no caption */
 .pl-home{position:absolute;inset:0;overflow:hidden;container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(12px,2vw,32px);align-items:center}
 .pl-home[hidden]{display:none}
 #player[data-kind=home] .pl-cap{display:none}
 .ph-text{grid-column:1/-1;min-width:0;text-align:left}
-/* the name on the title card: Monsieur La Doulaise, mixed case, one line across the whole card (the photo is gone, so
-   the text has the full width). "Ximing Luo" runs 4.8em, so 15cqw fills about three quarters of the card. The
+/* the name on the title card: Monsieur La Doulaise, mixed case, one line across the whole card. "Ximing Luo" runs 4.8em, so 15cqw fills about three quarters of the card. The
    line-height and padding leave paint room for the X's tail (.29em below the baseline) and the L's swash inside
    .pl-home's overflow:hidden */
 .ph-name{margin:0;padding:.06em .12em .22em .02em;font-family:"Monsieur La Doulaise",cursive;font-weight:400;font-size:clamp(52px,15cqw,170px);line-height:1.1;letter-spacing:0;text-transform:none;white-space:nowrap;color:var(--bone);text-shadow:0 2px 28px rgba(0,0,0,.65)}
@@ -425,7 +424,7 @@ body.m-proj #blist .lr:hover{opacity:1}
 .ph-sub{margin:14px 0 0;font-size:12.5px;color:var(--silver)}
 .ph-go{margin:clamp(20px,3.2vh,36px) 0 0;font-size:12.5px;color:var(--silver2)}
 /* the ink field: over the stage on the Home and About frames, fading out across the sidebar's last 140px so the list
-   stays clean, dimmed under the name, the About stack and the photo by the shader; the HUD text and the pane sit over
+   stays clean, dimmed under the name and the About stack by the shader; the HUD text and the pane sit over
    it. On phones --sw is 0, so the whole field shows */
 #ink{position:fixed;inset:0;z-index:2;pointer-events:none;
   -webkit-mask-image:linear-gradient(90deg,transparent calc(var(--sw) - 140px),#000 calc(var(--sw) + var(--tw)));
@@ -433,45 +432,32 @@ body.m-proj #blist .lr:hover{opacity:1}
 #ink[hidden]{display:none}
 #ink canvas{display:block;width:100%;height:100%;animation:inkIn .5s steps(5) both}
 @keyframes inkIn{from{opacity:0}to{opacity:1}}
-/* the About card: the title card's grid, the stack left (title, bio, the Open pill, the link pills on the line under it)
-   and the stage photo right; no caption on this frame */
+/* the About card: the title card's grid, one stack across it (title, bio, the Open pill, the link pills on the line
+   under it); no caption on this frame */
 #player[data-kind=page] .pl-cap{display:none}
 .pl-about{position:absolute;inset:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(12px,2vw,32px);align-items:center}
 .pl-about[hidden]{display:none}
-.pa-text{grid-column:1;min-width:0}
+.pa-text{grid-column:1/-1;min-width:0}
 .pa-title{margin:0;font-weight:300;font-size:clamp(36px,4.4vw,76px);line-height:.92;letter-spacing:-.015em;padding-bottom:.04em}
 .pa-bio{margin:12px 0 0;font-style:italic;font-size:clamp(18px,1.6vw,25px);line-height:1.25;color:#d6d5d0;max-width:34ch}
 .pa-open{margin:clamp(20px,3vh,32px) 0 0}
 .pa-ln{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .pa-ln .btn{text-decoration:none}
-/* the photo: monochrome, its luminance laid over an even field of the page light (the ::before underlay; .pa-ph's opacity isolates the blend to it, so the glow behind does not tint one part more than another), every edge dissolving into the dark: two eased ramps, across and down, multiplied so the corners fade too. The page's ink field (#ink, fixed over the stage) runs over it, lightened there by its photo shade. Drop `mix-blend-mode` and the img `filter` for full colour */
-.pa-fig{grid-column:2;align-self:stretch;position:relative;min-width:0;min-height:0;
-  --fade-x:linear-gradient(to right,transparent 0,rgba(0,0,0,.1) 7%,rgba(0,0,0,.38) 16%,rgba(0,0,0,.75) 26%,#000 36%,#000 70%,rgba(0,0,0,.75) 80%,rgba(0,0,0,.38) 89%,rgba(0,0,0,.1) 95%,transparent 100%);
-  --fade-y:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.3) 6%,rgba(0,0,0,.75) 14%,#000 22%,#000 68%,rgba(0,0,0,.75) 80%,rgba(0,0,0,.3) 90%,transparent 100%);
-  -webkit-mask-image:var(--fade-x),var(--fade-y);mask-image:var(--fade-x),var(--fade-y);-webkit-mask-composite:source-in;mask-composite:intersect}
-.pa-ph{position:absolute;inset:0;opacity:.42}
-.pa-ph::before{content:"";position:absolute;inset:0;z-index:0;background:color-mix(in srgb,rgb(var(--tr),var(--tg),var(--tb)) 42%,#141518)}
-.pa-ph img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;object-position:50% 40%;mix-blend-mode:luminosity;filter:grayscale(1) contrast(1.15) brightness(.85)}
-/* print noise over the photo; the figure's mask clips it */
-.pa-ph::after{content:"";position:absolute;inset:0;z-index:2;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/160px 160px;opacity:.55;mix-blend-mode:soft-light}
 /* the Open pill matches the link pills' height, filled */
 @media (min-width:761px){.pa-open .btn.open{height:40px;padding:0 16px;font-size:11px}}
 /* phones: the title card fills the player, the text centred in it (after the desktop rules so it wins at equal specificity) */
 @media (max-width:760px){
   #player[data-kind=home] .pl-stage{flex:1 1 auto;min-height:0;margin:0}
-  /* the title card's text sits in the middle of the card's height (the photo that used to take the top is gone) */
+  /* the title card's text sits in the middle of the card's height */
   .pl-home{grid-template-columns:minmax(0,1fr);align-items:center}
   .ph-text{grid-column:1;align-self:center}
   .ph-name{font-size:clamp(44px,17cqw,68px)}
   .ph-line{font-size:19px}
   .ph-go{margin-top:16px}
-  /* the About card fills the player too, the photo above (one eased oval that reaches nothing at the box's edges) and the
-     stack at the foot */
+  /* the About card fills the player too, its stack in the middle of the card's height like the title card's */
   #player[data-kind=page] .pl-stage{flex:1 1 auto;min-height:0;margin:0}
-  .pl-about{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;row-gap:14px;align-items:stretch}
-  .pa-text{grid-column:1;grid-row:2;align-self:end;padding-bottom:6px}
-  .pa-fig{grid-column:1;grid-row:1;--fade:radial-gradient(ellipse 50% 50% at 50% 50%,#000 44%,rgba(0,0,0,.75) 62%,rgba(0,0,0,.38) 80%,rgba(0,0,0,.1) 93%,transparent 100%);-webkit-mask-image:var(--fade);mask-image:var(--fade)}
-  .pa-ph img{object-position:50% 20%}
+  .pl-about{grid-template-columns:minmax(0,1fr);align-items:center}
+  .pa-text{grid-column:1;align-self:center}
   .pa-title{font-size:clamp(42px,13vw,64px)}
   .pa-bio{font-size:19px}
   .pa-ln .btn{height:44px;padding:0 12px}
