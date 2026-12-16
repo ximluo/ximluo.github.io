@@ -6,8 +6,8 @@ layout(std140) uniform Scene {
   vec4 uViewport; // xy: drawing buffer in pixels. zw: halo buffer in pixels
   vec4 uFilm;     // the film rectangle on view: left, bottom, width, height
   vec4 uFrame;    // the poster's rectangle on the film: left, bottom, right, top
-  vec4 uFoot;     // x: height in drawing-buffer pixels of the strip at the foot where everything fades out
-  vec4 uInk;      // rgb: ink. w: gain of the halo buffer (1 when it is a float buffer)
+  vec4 uFoot;     // x: height in drawing-buffer pixels of the strip at the foot where everything fades out. y: gain of the halo buffer's bead channel
+  vec4 uInk;      // rgb: ink. w: gain of the halo buffer's thread channel (1 when it is a float buffer)
   vec4 uHead;     // xyz: the head's centre now. w: its radius
   vec4 uStalk[4]; // the stalk as a cubic Bezier, foot to head
 };

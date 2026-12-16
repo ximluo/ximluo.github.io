@@ -26,8 +26,9 @@ export interface Composition extends Sunlit {
   readonly posterWidths: readonly number[]
   /** Where the stalk leaves the head for the ground, from the head's centre, in metres. */
   readonly stalkFoot: Vec3
-  /** The way the air moves when it moves: a unit vector, mostly along the wall. */
-  readonly breeze: Vec3
+  /** The way a freed seed is carried off once the stirred air has died away: a unit vector, mostly along
+      the wall, away from the head and toward its shadow. */
+  readonly onward: Vec3
 }
 
 /* Landscape first; a portrait viewport is a phone below 600 px wide and a tablet from there up. The two
@@ -43,13 +44,13 @@ export const compositions: readonly Composition[] = [
     headRadius: 0.11,
     wallDistance: 0.135,
     lettering: { lines: ["Ximing  Luo"], leading: 0.95, hub: "gap" },
-    fillers: 1400,
+    fillers: 1200,
     camera: { position: [-0.45, -1.15, 1.07], target: [0.07, 0.6, 1.0] },
     fit: { left: -0.195, bottom: -0.118, right: 0.205, top: 0.118 },
     poster: { left: -0.215, bottom: -0.21, right: 0.222, top: 0.12 },
     posterWidths: [1280, 2048],
     stalkFoot: [0.1, -0.06, -1.2],
-    breeze: [-0.96, 0.2, 0.18],
+    onward: [-0.96, 0.2, 0.18],
   },
   {
     name: "tablet",
@@ -58,13 +59,13 @@ export const compositions: readonly Composition[] = [
     headRadius: 0.13,
     wallDistance: 0.2,
     lettering: { lines: ["Ximing Luo"], leading: 0.95, hub: "above", drop: 0.55 },
-    fillers: 1400,
+    fillers: 1200,
     camera: { position: [-0.3, -1.25, 0.9], target: [0.05, 0.6, 1.12] },
     fit: { left: -0.14, bottom: -0.215, right: 0.158, top: 0.225 },
     poster: { left: -0.155, bottom: -0.28, right: 0.175, top: 0.21 },
     posterWidths: [900, 1300],
     stalkFoot: [0.1, -0.06, -1.2],
-    breeze: [-0.9, 0.25, 0.35],
+    onward: [-0.9, 0.25, 0.35],
   },
   {
     name: "phone",
@@ -73,13 +74,13 @@ export const compositions: readonly Composition[] = [
     headRadius: 0.13,
     wallDistance: 0.2,
     lettering: { lines: ["Ximing", "Luo"], leading: 0.92, hub: "gap" },
-    fillers: 1100,
+    fillers: 950,
     camera: { position: [-0.3, -1.25, 0.9], target: [0.05, 0.6, 1.13] },
     fit: { left: -0.125, bottom: -0.22, right: 0.145, top: 0.226 },
     poster: { left: -0.152, bottom: -0.355, right: 0.172, top: 0.205 },
     posterWidths: [600, 840],
     stalkFoot: [0.1, -0.06, -1.2],
-    breeze: [-0.9, 0.25, 0.35],
+    onward: [-0.9, 0.25, 0.35],
   },
 ]
 

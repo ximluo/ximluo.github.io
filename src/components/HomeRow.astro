@@ -50,9 +50,14 @@ const { label, href, band } = Astro.props
   /* --band-rest is the band's strength at rest, as in the frame; --band-hover its strength on the
      hovered row, and --arrow-shift how far that row's arrow moves. All three are set on .rows in
      src/pages/index.astro. */
-  /* No rule is drawn between rows: the bands are parted by a strip of bare wall. */
-  .row + .row {
-    margin-top: 10px;
+  /* A line above each row and under the last, as in the frame, but in ink at 30 percent: the one place
+     the site thins its ink, because a full-strength rule cut too hard across the engraved bands. */
+  .row {
+    border-top: 1px solid rgb(from var(--ink) r g b / 0.3);
+  }
+
+  .row:last-child {
+    border-bottom: 1px solid rgb(from var(--ink) r g b / 0.3);
   }
 
   .row__link {

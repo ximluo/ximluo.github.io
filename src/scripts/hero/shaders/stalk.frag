@@ -3,7 +3,7 @@ in vec2 vStroke;
 out vec4 occlusion;
 
 void main() {
-  occlusion = vec4(vStroke.y * sqrt(max(0., 1. - vStroke.x * vStroke.x)));
+  occlusion = vec4(vStroke.y * sqrt(max(0., 1. - vStroke.x * vStroke.x)), 0., 0., 0.);
 }
 #else
 in vec4 vTube;

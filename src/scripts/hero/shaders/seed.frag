@@ -4,7 +4,7 @@ out vec4 occlusion;
 
 void main() {
   // The chord of the sun's disc that a thin rod hides: widest through the centre, nothing at the rim.
-  occlusion = vec4(vStroke.y * sqrt(max(0., 1. - vStroke.x * vStroke.x)));
+  occlusion = vec4(vStroke.y * sqrt(max(0., 1. - vStroke.x * vStroke.x)), 0., 0., 0.);
 }
 #else
 in vec4 vInk;

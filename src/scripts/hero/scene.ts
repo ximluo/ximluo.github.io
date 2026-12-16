@@ -1,8 +1,8 @@
 import { lookAt, toFilm, viewProjection, type Camera, type Rect } from "./camera"
 import type { Composition } from "./compositions"
-import { SCENE, SUN_RADIUS } from "./renderer"
+import { SCENE } from "./renderer"
 import { createSimulation, type Simulation } from "./simulation"
-import { solve, type Design } from "./solve"
+import { solve, SUN_RADIUS, type Design } from "./solve"
 
 /* A layout brought to life: its design solved, its camera placed, its seeds given bodies. And the one
    place where a viewport is turned into the renderer's uniforms. */
@@ -23,17 +23,17 @@ export function createScene(composition: Composition): Scene {
     composition,
     design,
     camera,
-    simulation: createSimulation(design, camera, composition.breeze, composition.stalkFoot),
+    simulation: createSimulation(design, camera, composition.onward, composition.stalkFoot),
     head: toFilm(camera, design.head),
   }
 }
 
 /** How coarse the halo buffer may be for a view at `scale` CSS pixels per film unit: its pixels per CSS
-    pixel, at most 1. The softest thing in it is as wide as the sun's penumbra at the head's distance
-    from the wall, and a pixel two thirds of that across loses nothing. */
+    pixel, at most 1. Everything in it is blurred by about the light's penumbra at the head's distance
+    from the wall, and a pixel half of that across loses nothing. */
 export function haloScale({ composition, design, head }: Scene, scale: number): number {
   const penumbra = (composition.wallDistance / design.sun[1]) * SUN_RADIUS
-  return Math.min(1, 1.5 / ((penumbra * scale) / head[2]))
+  return Math.min(1, 2 / ((penumbra * scale) / head[2]))
 }
 
 export type Colour = readonly [number, number, number]

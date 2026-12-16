@@ -79,17 +79,20 @@ Each behaviour is an addition to a page that already works without it.
 - **Home hero.** A dandelion clock drawn live with WebGL2, in `src/scripts/hero/`. The name is not drawn:
   it is the clock's shadow. `stipple.ts` sets "Ximing Luo" from the font's own outlines (`glyphs.ts`) and
   stipples it into dots; `solve.ts` grows a seed for each dot with a small bead placed on the line from the
-  dot toward the sun, and fills out the rest of the clock. `simulation.ts` gives every seed a body moved by
-  one field of air (`wind.ts`): a breeze and gusts, the pointer, the page being scrolled, and a breath.
-  `renderer.ts` and `shaders/` draw the seeds and project each one along the sun onto the wall, so a seed
-  that moves takes its shadow with it. The canvas is transparent: the wall is the page's own. There are
+  dot toward the sun, and fills out the rest of the clock. `renderer.ts` and `shaders/` draw the seeds and
+  project each one along the sun onto the wall, so a seed that moves takes its shadow with it. The canvas
+  is transparent: the wall is the page's own. The clock is still until the visitor moves the air
+  (`wind.ts`): the pointer is wind, and `simulation.ts` frees the seeds it is strong enough for, by the
+  measured forces of Shields et al. (J. R. Soc. Interface, 2025), windward and upward-bent seeds first.
+  A freed seed travels with the air and then falls slowly and upright, as in Cummins et al. (Nature,
+  2018); when the air has been calm for a moment the clock grows back and the name is rewritten left to
+  right. The head is a button ("Blow the dandelion"): a click, tap or Enter blows it bare. There are
   three layouts (`compositions.ts`): wide, tablet portrait with the name on one line, and phone with the
-  name on two. The head is a button ("Blow the dandelion"): a click, tap or Enter blows it bare, and it
-  grows back with the name rewritten left to right. The page loads a still poster of the same frame
-  (`HeroLive.astro`), which is the largest paint and all there is without JavaScript or WebGL2; the
-  canvas takes its place once it has drawn. Nothing is drawn while the hero is off screen or the tab is
-  hidden, quality steps down if frames run long, and a lost context falls back to the poster. With
-  reduced motion the frame is still and a blow is a fade out and back.
+  name on two. The page loads a still poster of the same frame (`HeroLive.astro`), which is the largest
+  paint and all there is without JavaScript or WebGL2; the canvas takes its place once it has drawn.
+  Nothing is drawn while nothing moves, while the hero is off screen or while the tab is hidden; quality
+  steps down if frames run long, and a lost context falls back to the poster. With reduced motion the
+  pointer moves nothing and a blow is a fade out and back.
 - **Work.** Three prints and an index, every picture in colour. A picture with a clip plays it by
   itself, muted and looping, over its still, which is the clip's first frame (`work.ts`): only once the
   page has loaded and is idle, so the stills stay the first paint, and only while the picture is in view

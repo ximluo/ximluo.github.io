@@ -15,9 +15,9 @@ import { BEAD_RADIUS, RECEPTACLE_RADIUS, WALL_Y } from "./solve"
      halo buffer (one channel, coarser than the canvas: nothing in it is sharp)
        1. every seed's beak and filaments, projected along the sun onto the wall as soft strokes, added up
        2. the stalk's shadow, likewise
+       3. the beads' shadows, the dots of the name
      canvas
-       3. the halo, as shade over the wall
-       4. the beads' shadows, the dots of the name, at full resolution
+       4. the halo, as shade over the wall
        5. the seeds   6. the stalk and receptacle   7. the beads
        8. the fade at the hero's foot
 
@@ -49,8 +49,6 @@ export const SCENE = {
   floats: 64,
 } as const
 
-/** Angular radius of the sun, 0.265 degrees, as a tangent: it sets how soft every shadow is. */
-export const SUN_RADIUS = 0.004625
 /** The poster's frame fades to bare wall over this much film at its edge. */
 const FRAME_FEATHER = 0.035
 
@@ -66,18 +64,17 @@ const LOOK = {
   /** Length of a pappus filament, in head radii. */
   PAPPUS_LENGTH: 0.13,
   /** Opacity of a beak and of a filament at its root, before the depth cue. */
-  BEAK_INK: 0.21,
-  FILAMENT_INK: 0.2,
+  BEAK_INK: 0.2,
+  FILAMENT_INK: 0.17,
   /** Exponent of the Kajiya-Kay glint: higher lights fewer threads, more sharply. And how much brighter
       than paper white the sun's reflection is: a glinting thread reads as white even when it is thinner
       than a pixel. */
-  GLINT_TIGHTNESS: 130,
-  GLINT_GAIN: 2.2,
-  /** How much sunlight a glass thread stops, and a bead. */
-  GLASS_SHADOW: 0.026,
-  DOT_INK: 0.92,
+  GLINT_TIGHTNESS: 90,
+  GLINT_GAIN: 2.4,
+  /** How much sunlight a glass thread stops. */
+  GLASS_SHADOW: 0.025,
   /** A full shadow is ink at this opacity over the wall: the sky still lights it. */
-  SHADE: 0.72,
+  SHADE: 0.7,
 }
 
 const HEADER =
@@ -88,9 +85,10 @@ const HEADER =
   /* Where the sun glints on a bead, in the bead's disc. */
   "#define GLINT_AT vec2(.38,.42)\n"
 
-/* When the halo buffer cannot be a float texture it is 8 bits, storing occlusion times this gain: finer
-   steps for the faint shadows, at the cost of clipping where occlusion passes 1 / gain. */
-const BYTE_HALO_GAIN = 5
+/* When the halo buffer cannot be a float texture it is 8 bits, storing optical depth times a gain: 5 for
+   the faint threads, finer steps at the cost of clipping past a depth of 0.2, and 0.3 for the beads,
+   whose depth runs to 3 and more. */
+const BYTE_GAIN: readonly [number, number] = [5, 0.3]
 
 export interface Renderer {
   /** The Scene uniform block; fill it, then draw. */
@@ -167,7 +165,8 @@ export function createRenderer(gl: WebGL2RenderingContext): Renderer {
   /* A float halo buffer where the browser can render to one, which is nearly everywhere. */
   const float =
     gl.getExtension("EXT_color_buffer_half_float") ?? gl.getExtension("EXT_color_buffer_float")
-  scene[SCENE.ink + 3] = float ? 1 : BYTE_HALO_GAIN
+  scene[SCENE.ink + 3] = float ? 1 : BYTE_GAIN[0]
+  scene[SCENE.foot + 1] = float ? 1 : BYTE_GAIN[1]
 
   const programs = {
     seed: program(gl, seedVert, seedFrag),
@@ -260,11 +259,11 @@ export function createRenderer(gl: WebGL2RenderingContext): Renderer {
       gl.texImage2D(
         gl.TEXTURE_2D,
         0,
-        float ? gl.R16F : gl.R8,
+        float ? gl.RG16F : gl.RG8,
         width,
         height,
         0,
-        gl.RED,
+        gl.RG,
         float ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE,
         null,
       )
@@ -291,6 +290,9 @@ export function createRenderer(gl: WebGL2RenderingContext): Renderer {
       gl.useProgram(programs.stalkShadow)
       gl.bindVertexArray(stalkArray)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, stalk.length / 2)
+      gl.useProgram(programs.beadShadow)
+      gl.bindVertexArray(beadArray)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, seeds)
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null)
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight)
@@ -302,9 +304,6 @@ export function createRenderer(gl: WebGL2RenderingContext): Renderer {
       /* Everything over the wall is premultiplied ink. */
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-      gl.useProgram(programs.beadShadow)
-      gl.bindVertexArray(beadArray)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, seeds)
       gl.useProgram(programs.seed)
       gl.bindVertexArray(seedArray)
       gl.drawElementsInstanced(gl.TRIANGLES, indices, gl.UNSIGNED_SHORT, 0, seeds)

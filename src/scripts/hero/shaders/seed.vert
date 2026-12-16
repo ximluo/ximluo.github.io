@@ -6,7 +6,7 @@
 layout(location = 0) in vec3 aShape; // x: filament, -1 for the beak. y: 0..1 along it. z: side, -1 or 1
 layout(location = 1) in vec4 aTip;   // xyz: where the pappus meets the beak. w: length of the beak
 layout(location = 2) in vec4 aAxis;  // xyz: unit vector from root to tip. w: how open the pappus is, 0..1
-layout(location = 3) in vec4 aLean;  // xyz: how far the air bends the end of a filament. w: opacity
+layout(location = 3) in vec4 aFade;  // x: opacity. yzw: spare
 layout(location = 4) in vec4 aBead;  // x: bead's distance back from the tip. y: its size. z: random. w: roll
 
 #ifdef SHADOW
@@ -36,9 +36,9 @@ void seedPoint(out vec3 p, out vec3 along, out float radius) {
   float open = radians(mix(8., 55. + 20. * rnd.y, aAxis.w));
   float len = uHead.w * PAPPUS_LENGTH * (.85 + .25 * rnd.x) * mix(.55, 1., aAxis.w);
   vec3 spoke = axis * cos(open) + (u * cos(turn) + v * sin(turn)) * sin(open);
-  // Each filament lifts a little toward its end, and the air bends it more the farther out it is.
-  p = aTip.xyz + len * (spoke * t + axis * .18 * t * t) + aLean.xyz * t * t;
-  along = len * (spoke + axis * .36 * t) + aLean.xyz * 2. * t;
+  // Each filament lifts a little toward its end.
+  p = aTip.xyz + len * (spoke * t + axis * .18 * t * t);
+  along = len * (spoke + axis * .36 * t);
   radius = FILAMENT_RADIUS * (1. - .5 * t);
 }
 
@@ -60,7 +60,7 @@ void main() {
   float texel = clip.w * uFilm.z / uViewport.z;
   float blur = max(travel * uSun.w, texel / smear(across));
   // A thin rod crossing the sun's disc hides at most 2 / pi of its width over the disc's radius.
-  vStroke = vec2(aShape.z, GLASS_SHADOW * aLean.w * min(1., .6366 * 2. * radius / blur) * uInk.w);
+  vStroke = vec2(aShape.z, GLASS_SHADOW * aFade.x * min(1., .6366 * 2. * radius / blur) * uInk.w);
   gl_Position = uViewProj * vec4(q + across * aShape.z * (blur + radius) * smear(across), 1.);
 #else
   vec4 clip = uViewProj * vec4(p, 1.);
@@ -80,8 +80,9 @@ void main() {
   float lined = dot(along, normalize(toEye - uSun.xyz));
   float glint = pow(1. - lined * lined, GLINT_TIGHTNESS) * (aShape.x < 0. ? 1. - .85 * aShape.y : 1.);
   float near = clamp(.5 + dot(p - uHead.xyz, toEye) / (2.4 * uHead.w), 0., 1.);
-  float ink = (aShape.x < 0. ? BEAK_INK : FILAMENT_INK * (1. - .6 * aShape.y)) * mix(.75, 1.1, near);
-  float cover = aLean.w * min(width, 1.);
+  // A filament thins to nothing at its end, which feathers the edge of the clock.
+  float ink = (aShape.x < 0. ? BEAK_INK : FILAMENT_INK * (1. - .85 * aShape.y)) * mix(.8, 1.05, near);
+  float cover = aFade.x * min(width, 1.);
   float white = min(1., cover * GLINT_GAIN * glint);
   float dark = cover * ink * (1. - white);
   vInk = vec4(uInk.rgb * dark + white, dark + white);

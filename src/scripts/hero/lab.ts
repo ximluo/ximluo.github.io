@@ -160,12 +160,12 @@ async function measure(options: {
   }
 }
 
-/** Follows one bead-carrying seed while a wind bends it, drawing that seed alone. Each sample compares
-    where the picture shows its dot (the centre of the opaque pixels on the wall) with
-    where the geometry says the bead's shadow falls: the bead carried along the sun to the wall, then
-    through the camera. Both are in pixels of a 1440 by 900 view; `moved` is the dot's distance from
-    where it rests. */
-function trace(layout: LayoutName, frames = 90) {
+/** Frees seeds with a fast pass of the pointer through the head, then follows one freed, bead-carrying
+    seed as it travels, drawing that seed alone. Each sample compares where the picture shows its dot
+    (the centre of the shade on the wall near it) with where the geometry says the bead's shadow falls:
+    the bead carried along the sun to the wall, then through the camera. Both are in pixels of a 1440 by
+    900 view; `moved` is the dot's distance from where it first was. */
+function trace(layout: LayoutName, frames = 60) {
   const scene = sceneOf(layout)
   const { simulation, design, camera } = scene
   const width = 1440
@@ -178,72 +178,82 @@ function trace(layout: LayoutName, frames = 90) {
   const view = viewOf(scene.composition, width, height)
   simulation.setBounds(view.film)
   frameScene(renderer.scene, scene, view.film, width, height, BLACK, 0)
-  const coarse = haloScale(scene, view.scale)
-  renderer.resize(Math.round(width * coarse), Math.round(height * coarse))
-  simulation.step(0)
+  simulation.writeScene(renderer.scene)
+  renderer.resize(width, height)
 
-  /* The first bead-carrying instance in drawing order, known from then on by its random number. */
   const { instances } = simulation
-  let slot = 0
-  while (!(instances[slot * INSTANCE_FLOATS + 13] as number)) slot++
-  const mark = instances[slot * INSTANCE_FLOATS + 14]
+  const tipOf = (at: number) => [0, 1, 2].map((a) => instances[at * INSTANCE_FLOATS + a] as number)
+  const rest = new Map<number, number[]>()
+  for (let at = 0; at < simulation.count; at++)
+    if (instances[at * INSTANCE_FLOATS + 13])
+      rest.set(instances[at * INSTANCE_FLOATS + 14] as number, tipOf(at))
+
+  /* The pass: left to right through the middle of the head at about 2,000 pixels a second. */
+  const pace = 0.55
+  for (let step = 0; step < 24; step++) {
+    const wind = pace * scene.head[2]
+    simulation.air.push(
+      scene.head[0] - 0.11 + (pace * step) / 60,
+      scene.head[1],
+      camera.right[0] * wind,
+      camera.right[1] * wind,
+      camera.right[2] * wind,
+      pace / 60,
+    )
+    simulation.step(1 / 60)
+  }
+  /* A bead seed that is now well away from where it stood. */
+  let mark = -1
+  for (let at = 0; at < simulation.count && mark < 0; at++) {
+    const from = rest.get(instances[at * INSTANCE_FLOATS + 14] as number)
+    const tip = tipOf(at)
+    if (
+      from &&
+      instances[at * INSTANCE_FLOATS + 13] &&
+      Math.hypot(...tip.map((v, a) => v - (from[a] as number))) > 0.01
+    )
+      mark = instances[at * INSTANCE_FLOATS + 14] as number
+  }
+
   const one = new Float32Array(INSTANCE_FLOATS)
   const pixels = new Uint8Array(width * height * 4)
   const toPixel = (x: number, z: number) => {
     const [fx, fy] = toFilm(camera, [x, WALL_Y, z])
     return [(fx - view.film.left) * view.scale, (view.film.top - fy) * view.scale] as const
   }
-
   /** Half the side of the square searched for the dot, in pixels. */
-  const REACH = 90
+  const REACH = 40
   const samples: { predicted: readonly number[]; measured: number[]; moved: number }[] = []
-  let rest: readonly number[] | undefined
-  for (let frame = 0; frame < frames; frame++) {
-    /* For the first third of the run the pointer sweeps up through the head at a brisk pace, about
-       900 px a second; then the seed is left to recover. */
-    if (frame && frame < frames / 3) {
-      const pace = 0.25
-      const y = scene.head[1] + pace * (frame / 60 - frames / 360)
-      const wind = pace * scene.head[2]
-      simulation.air.push(
-        scene.head[0] - 0.02,
-        y,
-        camera.up[0] * wind,
-        camera.up[1] * wind,
-        camera.up[2] * wind,
-        pace / 60,
-      )
-    }
-    if (frame) simulation.step(1 / 60)
-    slot = 0
+  let first: readonly number[] | undefined
+  for (let frame = 0; frame < frames && mark >= 0; frame++) {
+    simulation.step(1 / 60)
+    let slot = 0
     while (slot < simulation.count && instances[slot * INSTANCE_FLOATS + 14] !== mark) slot++
     if (slot === simulation.count) break
     one.set(instances.subarray(slot * INSTANCE_FLOATS, (slot + 1) * INSTANCE_FLOATS))
-    simulation.writeScene(renderer.scene)
     renderer.draw(one, 1, FILAMENTS)
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
 
     const back = one[12] as number
     const bead = [0, 1, 2].map((a) => (one[a] as number) - (one[4 + a] as number) * back)
     const predicted = toPixel(...shadowOf(bead as [number, number, number], design.sun))
-    rest ??= predicted
-    /* Within reach of where the dot rests, well clear of the head and the stalk, the dot is the only
-       dark thing on the wall. */
+    first ??= predicted
+    /* Round where the dot should be, clear of the seed itself, the dot is the darkest thing drawn. */
     let sumX = 0
     let sumY = 0
     let weight = 0
-    for (let y = Math.round((rest[1] as number) - REACH); y < (rest[1] as number) + REACH; y++)
-      for (let x = Math.round((rest[0] as number) - REACH); x < (rest[0] as number) + REACH; x++) {
-        const dark = pixels[((height - 1 - y) * width + x) * 4 + 3] as number
-        if (dark < 40) continue
-        sumX += (x + 0.5) * dark
-        sumY += (y + 0.5) * dark
-        weight += dark
+    for (let y = Math.round(predicted[1] - REACH); y < predicted[1] + REACH; y++)
+      for (let x = Math.round(predicted[0] - REACH); x < predicted[0] + REACH; x++) {
+        const shade = pixels[((height - 1 - y) * width + x) * 4 + 3] as number
+        if (shade < 12) continue
+        sumX += (x + 0.5) * shade
+        sumY += (y + 0.5) * shade
+        weight += shade
       }
     samples.push({
       predicted,
       measured: [sumX / weight, sumY / weight],
-      moved: Math.hypot(predicted[0] - (rest[0] as number), predicted[1] - (rest[1] as number)),
+      moved: Math.hypot(predicted[0] - (first[0] as number), predicted[1] - (first[1] as number)),
     })
   }
   gl.getExtension("WEBGL_lose_context")?.loseContext()

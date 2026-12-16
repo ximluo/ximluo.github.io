@@ -2,113 +2,122 @@ import type { Camera, Rect } from "./camera"
 import { INSTANCE_FLOATS, SCENE } from "./renderer"
 import { BEAD_RADIUS, RECEPTACLE_RADIUS, WALL_Y, type Design } from "./solve"
 import { seeded, type Vec3 } from "./vec"
-import { createAir, PLUCKING_GUST, type Air } from "./wind"
+import { createAir, type Air } from "./wind"
 
-/* The seeds as bodies. Every seed of the design has a place on the head, and up to two copies of itself
-   in the air (the one a breath took, and its replacement if that is blown too):
+/* The seeds as bodies, after two measurements of real dandelions.
 
-     rooted   pivots at the receptacle. The air leans it, a spring brings it back, and its bead (so its
-              dot of the name) goes with it. Air faster than its hold pulls it off.
-     aloft    a free body with drag: it is carried by the air, sinks slowly, hangs pappus-up like a
-              pendulum and turns about its own axis. It is dropped once it leaves the view.
-     growing  a new seed lengthening from the receptacle into the empty place, its pappus opening last.
+   Attached, a seed is stiff: it does not sway, and the clock is still until the visitor moves the air.
+   How a seed lets go follows Shields et al., "Letting go with the flow: directional abscission of
+   dandelion seeds" (J. R. Soc. Interface, 2025). The seed sits in a horseshoe-shaped support. Bent toward
+   the horseshoe's open side, which faces the top of the head, it comes away at 0.26 mN; bent sideways it
+   takes 0.71 mN, toward the stalk 1.3 mN, and pulled straight out 45 mN. Drag grows as the square of the
+   wind, so against the easy direction a seed needs about 1.65 and 2.2 times the wind, and wind along its
+   own length does nothing. Seeds on the windward side of the head feel the wind in full and go first;
+   the head shelters the rest.
 
-   The whole head also rides the stalk, a softer spring, and stands a little taller when it is bare.
+   Aloft, a seed follows Cummins et al., "A separated vortex ring underlies the flight of the dandelion"
+   (Nature 562, 2018): the vortex ring held above the pappus gives it four times a solid disc's drag and
+   keeps it steady, so it travels with the air, falls slowly at a constant 39.1 cm/s, stays upright with
+   the seed hanging below, and does not tumble or flutter. It turns slowly about its own axis.
 
-   This runs on the CPU because it is small and stateful: about two thousand bodies, a few springs each,
-   with releases, regrowth and culling that are awkward to express on a GPU, and a state the page can
-   inspect. What is large, the filaments (twelve curves a seed) and their shadows, is built from each
-   body's sixteen floats in the vertex shaders. Nothing in step() allocates. */
+   The scene stages this at about 1.9 times life size (the pappus is 26 mm across here, 13.9 mm in life)
+   and a sixteenth of life speed, so every speed from the papers is multiplied by 1.9 / 16.
+
+   This runs on the CPU because it is small and stateful: about two thousand bodies, with releases,
+   regrowth and culling that are awkward to express on a GPU, and a state the page can inspect. What is
+   large, the filaments (twelve curves a seed) and their shadows, is built from each body's sixteen
+   floats in the vertex shaders. Nothing in step() allocates. */
+
+const STAGED = 1.9 / 16
 
 /** Seeds are rooted this far from the centre of the head, in head radii. */
 const ROOT = 0.13
 
-/* Rooted seeds. Lean is in radians per metre a second of wind; springs in hertz. */
-const SWAY_GIVE = 0.085
-const SWAY_HERTZ: readonly [number, number] = [1.3, 2.3]
-const SWAY_DAMPING = 0.2
-/** A filament's end bends this many metres per metre a second of air across it, up to a limit. */
-const FILAMENT_GIVE = 0.0045
-const FILAMENT_LIMIT = 0.009
-/** Air this fast pulls an ordinary seed off: a range, drawn per seed. A ripe seed goes at `RIPE_HOLD`. */
-const HOLD: readonly [number, number] = [1.25, 3.5]
-const RIPE_HOLD = PLUCKING_GUST * 0.62
+/* Letting go. The wind that frees a seed bent the easy way: 0.26 mN of drag, from a seed that weighs
+   6.2 µN at its terminal 39.1 cm/s, is 2.53 m/s, which staged is 0.30 m/s. That is a pointer crossing
+   the head at about 600 pixels a second; it is halved here so that an ordinary pass of the pointer is
+   wind enough. Seeds differ more than the measured forces' interquartile range (0.20 to 0.37 mN) would
+   give: most hold to about that wind, a few riper ones let go at a sixth of it, so that a slow pass
+   takes a seed or two and the number freed climbs steadily with the wind. */
+const RELEASE_SPEED = 2.53 * STAGED * 0.5
+const RELEASE_SPREAD: readonly [number, number] = [0.15, 1.7]
+/** The wind needed grows by this much from the easy direction round to its opposite: 1, 1.6 and 2.2. */
+const AGAINST = 0.6
+/** Share of the wind the head keeps from a seed on its leeward side. */
+const SHELTER = 0.6
 
-/* The head on its stalk. */
-const HEAD_GIVE = 0.02
-const HEAD_HERTZ = 0.6
-const HEAD_DAMPING = 0.28
-/** How much taller the bare head stands, in metres. */
-const BARE_LIFT = 0.009
-/** A breath knocks the head back at this speed. */
-const BREATH_KNOCK = 0.09
-
-/** The stalk's Bezier handles: how far it rises straight from its foot, how far below the head its last
-    handle hangs, and how far to the side that handle bows. */
-const STALK_RISE = 0.5
-const STALK_ARRIVAL = 0.35
-const STALK_BOW = 0.02
-
-/* Seeds aloft. No two are alike: each one's drag, sink and swing are spread about these by its own
-   random number, so a stream of them never moves as one sheet. */
-const DRAG = 1.8
-const SINK = 0.03
-const PENDULUM_HERTZ = 0.75
-const PENDULUM_DAMPING = 0.3
-const SPREAD = 0.7
-/** How far the relative wind tips a flying seed off upright, and how hard it is spun as it lets go. */
-const FLIGHT_TILT = 1.0
-const TUMBLE = 3
-/** A seed leaves with this share of the air's speed, at least and at most; drag supplies the rest. */
-const LEAVE_WITH: readonly [number, number] = [0.2, 0.55]
+/* Aloft. The fall is the paper's, with its measured spread (34.9 to 43 cm/s). */
+const SINK = 0.391 * STAGED
+const SINK_SPREAD: readonly [number, number] = [0.89, 1.1]
+/** Seconds for a seed to take up the air's speed, and to come upright. No two seeds are alike: each
+    takes from 0.7 to 1.3 times as long, and so a gust draws a clump of seeds out into a drift. */
+const FOLLOW = 0.35
+const FOLLOW_SPREAD: readonly [number, number] = [0.7, 1.3]
+const UPRIGHT = 0.5
+/** The air drawing the pappus along tips the seed by this many radians per metre a second, at most. */
+const TILT = 0.5
+const TILT_MOST = 0.3
+/** Once the stirred air has died away a freed seed drifts on at this speed, always the same way and on
+    the level, so that it leaves the picture and its fall stays the measured one. Each seed's own way
+    is a little to one side of the rest, by up to STRAY, and never changes. */
+const DRIFT = 0.03
+const STRAY = 0.012
+/** Radians a second a seed turns about its own axis, at most, either way. */
+const TURN = 0.5
 /** In the air a seed keeps only this much beak, in head radii, and draws it in at this rate. */
 const FLIGHT_BEAK = 0.26
-const BEAK_DRAW = 9
+const BEAK_DRAW = 6
 const CLEAR_OF_WALL = 0.018
-const LIFETIME = 16
-const FADE_OUT = 1.5
+/** The drop a freed seed carries dries to this share of its size, over about this many seconds, so the
+    dot it casts goes with it across the wall and softens as it goes. */
+const BEAD_DRIES_TO = 0.55
+const BEAD_DRIES_OVER = 0.6
+const LIFETIME = 40
+const FADE_OUT = 2
 
-/* Regrowth, in seconds. */
-const GROW = 0.95
-/** A seed lost to the wind is replaced after this long, plus up to as much again. */
-const REPLACE_AFTER = 1.3
-/** After a blow the head stays bare a moment; then the plain seeds return over `FILL_OVER`, and the bead
-    seeds, in the order the name is written, over `WRITE_OVER` starting `WRITE_AFTER` later. */
-const BARE_FOR = 1.25
-const FILL_OVER = 1.5
-const WRITE_AFTER = 0.45
-const WRITE_OVER = 2.0
+/* Regrowth, in seconds. When the air about the head has been calm this long, every missing seed is given
+   its turn: the plain ones over FILL_OVER, the bead seeds, in the order the name is written, over
+   WRITE_OVER starting WRITE_AFTER later. Each takes GROW to grow. */
+const CALM = 0.9
+const FILL_OVER = 1.2
+const WRITE_AFTER = 0.3
+const WRITE_OVER = 1.6
+const GROW = 0.9
 /** A breath's wave of release crosses the film at this speed. */
 const WAVE_SPEED = 0.26
+/** A breath takes any seed grown at least this far; a younger one holds on and keeps growing. */
+const BLOWABLE = 0.35
 /** Under reduced motion a blow only fades the seeds out and back, each over this long. */
 const STILL_FADE = 0.55
 
-/* Per seed aloft: position, velocity, axis, the axis's rate of change, lean, then these. */
-const ROLL = 15
-const SPIN = 16
-const AGE = 17
-const BEAK = 18
-const OPEN = 19
-const BEAD = 20
-const FLIGHT_FLOATS = 21
-/** How many copies of one seed can be in the air at once: the one a breath took, and the one that grew
-    in its place and was blown in turn. */
+/** How many copies of one seed can be in the air at once: the one that left, and the one that grew in its
+    place and left in turn. */
 const COPIES = 2
-/** A breath takes any seed grown at least this far; a younger one holds on and keeps growing. */
-const BLOWABLE = 0.35
+/* Per seed aloft: position, velocity, axis, then these. */
+const ROLL = 9
+const SPIN = 10
+const AGE = 11
+const BEAK = 12
+const OPEN = 13
+const BEAD = 14
+const FALL = 15
+const FLIGHT_FLOATS = 16
 
 export interface Simulation {
   readonly air: Air
   /** Instance data for the renderer, and how many instances the last step wrote. */
   readonly instances: Float32Array
   count: number
-  /** True while anything is in the air, growing or fading. */
+  /** How many seeds are in the air. */
+  aloft: number
+  /** True while anything is in the air, growing, waiting to grow or fading, or the air is moving. When
+      it is false the picture cannot change and need not be drawn. */
   busy: boolean
   /** Moves the scene on by `dt` seconds and rewrites `instances`. */
   step(dt: number): void
   /** A breath lands at a point of the film: every seed lets go as its wave passes, then regrows. */
   blow(fx: number, fy: number): void
-  /** Reduced motion: the air is still, nothing sways or flies, and a blow is a fade. */
+  /** Reduced motion: the pointer moves nothing, nothing flies, and a blow is a fade. */
   setStill(still: boolean): void
   /** The part of the film on view; seeds aloft are dropped once outside it. */
   setBounds(film: Rect): void
@@ -118,38 +127,45 @@ export interface Simulation {
 
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t))
 
+/** The stalk's Bezier handles: how far it rises straight from its foot, how far below the head its last
+    handle hangs, and how far to the side that handle bows. */
+const STALK_RISE = 0.5
+const STALK_ARRIVAL = 0.35
+const STALK_BOW = 0.02
+
 export function createSimulation(
   design: Design,
   camera: Camera,
-  breeze: Vec3,
+  onward: Vec3,
   stalkFoot: Vec3,
 ): Simulation {
   const n = design.count
   const R = design.radius
   const root = Math.max(RECEPTACLE_RADIUS * 1.2, R * ROOT)
+  const [hx, hy, hz] = design.head
   const [cx, cy, cz] = camera.position
   const [rx, ry, rz] = camera.right
   const [ux, uy, uz] = camera.up
   const [vx, vy, vz] = camera.forward
-  const headDepth =
-    (design.head[0] - cx) * vx + (design.head[1] - cy) * vy + (design.head[2] - cz) * vz
-  const air = createAir(breeze, design.head, camera.right, camera.up)
+  const headDepth = (hx - cx) * vx + (hy - cy) * vy + (hz - cz) * vz
+  const headX = ((hx - cx) * rx + (hy - cy) * ry + (hz - cz) * rz) / headDepth
+  const headY = ((hx - cx) * ux + (hy - cy) * uy + (hz - cz) * uz) / headDepth
+  const air = createAir(camera.right, camera.up, onward, [headX, headY, R / headDepth])
   /* Seeded: these place every filament, and the poster was captured with the same ones. */
   const fixed = seeded(n)
 
-  /* Rooted state. */
+  /* Rooted state: how far grown, when it will sprout, when a breath's wave reaches it, whether it has
+     left and waits for calm air, and the wind speed that frees it when bent the easy way. */
   const grown = new Float32Array(n).fill(1)
   const sprout = new Float32Array(n).fill(Infinity)
   const leave = new Float32Array(n).fill(Infinity)
+  const waiting = new Uint8Array(n)
   const hold = new Float32Array(n)
-  const sway = new Float32Array(n * 4)
-  const hertz = new Float32Array(n)
-  const bend = new Float32Array(n * 3)
   const opacity = new Float32Array(n).fill(1)
   const hidden = new Uint8Array(n)
   const mark = new Float32Array(n * 2)
-  /* Two unit vectors across each seed's rest direction: the plane it sways in. */
-  const across = new Float32Array(n * 6)
+  /* The easy direction for each seed: along the head's surface toward its top. */
+  const easy = new Float32Array(n * 3)
   /* Rooted seeds are drawn far to near, so the near ones are inked over the far ones. */
   const order = Uint16Array.from({ length: n }, (_, i) => i)
   const depth = new Float32Array(n)
@@ -159,25 +175,25 @@ export function createSimulation(
     const dy = design.direction[i * 3 + 1] as number
     const dz = design.direction[i * 3 + 2] as number
     depth[i] = dx * vx + dy * vy + dz * vz
-    const k = 1 / Math.max(1 + dz, 0.02)
-    across.set([1 - dx * dx * k, -dx * dy * k, -dx], i * 6)
-    across.set([-dx * dy * k, 1 - dy * dy * k, -dy], i * 6 + 3)
+    /* Straight up, less its part along the seed. A seed at the very top has no easy side. */
+    const across = Math.sqrt(1 - dz * dz)
+    if (across > 0.05) easy.set([(-dz * dx) / across, (-dz * dy) / across, across], i * 3)
     mark[i * 2] = fixed()
     mark[i * 2 + 1] = fixed() * Math.PI * 2
-    hertz[i] = SWAY_HERTZ[0] + fixed() * (SWAY_HERTZ[1] - SWAY_HERTZ[0])
-    hold[i] = HOLD[0] + fixed() * (HOLD[1] - HOLD[0])
+    /* The square root makes the loose seeds the rare ones. */
+    hold[i] =
+      RELEASE_SPEED *
+      (RELEASE_SPREAD[0] + Math.sqrt(fixed()) * (RELEASE_SPREAD[1] - RELEASE_SPREAD[0]))
   }
   order.sort((a, b) => (depth[b] as number) - (depth[a] as number))
 
   /* Seeds aloft: COPIES slots to a seed. */
-  const aloft = new Uint8Array(n * COPIES)
+  const flying = new Uint8Array(n * COPIES)
   const flight = new Float32Array(n * COPIES * FLIGHT_FLOATS)
 
   const instances = new Float32Array(n * (1 + COPIES) * INSTANCE_FLOATS)
-  const head = new Float32Array(6)
   let time = 0
   let still = false
-  let rooted = n
   let bounds: Rect = { left: -1, bottom: -1, right: 1, top: 1 }
   /* Where the last sampled point lies on the film. */
   let fx = 0
@@ -194,9 +210,6 @@ export function createSimulation(
     axisY: number,
     axisZ: number,
     pappus: number,
-    leanX: number,
-    leanY: number,
-    leanZ: number,
     alpha: number,
     beadBack: number,
     beadSize: number,
@@ -211,10 +224,7 @@ export function createSimulation(
     instances[at + 5] = axisY
     instances[at + 6] = axisZ
     instances[at + 7] = pappus
-    instances[at + 8] = leanX
-    instances[at + 9] = leanY
-    instances[at + 10] = leanZ
-    instances[at + 11] = alpha
+    instances[at + 8] = alpha
     instances[at + 12] = beadBack
     instances[at + 13] = beadSize
     instances[at + 14] = random
@@ -235,40 +245,21 @@ export function createSimulation(
     air,
     instances,
     count: 0,
+    aloft: 0,
     busy: false,
 
     step(dt) {
-      const plucking = air.advance(dt)
+      air.advance(dt)
       time += dt
       let out = 0
-      let busy = false
+      let aloft = 0
+      let busy = air.stirring()
+      /* Once the air has been calm a while, every seed that left is given its turn to grow back. */
+      const calm = air.calmFor() > CALM
+      /* The air is only sampled at the rooted seeds while the visitor is stirring it: what is left of
+         it afterwards is too slow to matter, and must not take a seed that has just grown back. */
+      const windy = busy && !still && !calm
 
-      /* The head on its stalk: pushed by the air at its centre, lifted by what it has lost. */
-      const hx0 = design.head[0]
-      const hy0 = design.head[1]
-      const hz0 = design.head[2]
-      toFilm(hx0, hy0, hz0)
-      air.sample(hx0, hy0, hz0, fx, fy)
-      const stiff = (2 * Math.PI * HEAD_HERTZ) ** 2
-      const damp = 2 * HEAD_DAMPING * 2 * Math.PI * HEAD_HERTZ
-      const lift = still ? 0 : BARE_LIFT * (1 - rooted / n)
-      for (let a = 0; a < 3; a++) {
-        const push = (a === 0 ? air.x : a === 1 ? air.y : air.z) * HEAD_GIVE + (a === 2 ? lift : 0)
-        head[a + 3] =
-          (head[a + 3] as number) +
-          (stiff * (push - (head[a] as number)) - damp * (head[a + 3] as number)) * dt
-        head[a] = (head[a] as number) + (head[a + 3] as number) * dt
-      }
-      const hx = hx0 + (head[0] as number)
-      const hy = hy0 + (head[1] as number)
-      const hz = hz0 + (head[2] as number)
-
-      /* A plucking gust finds a few ripe seeds: their hold drops below what it will bring. */
-      if (plucking)
-        for (let k = 2 + Math.floor(Math.random() * 3); k > 0; k--)
-          hold[Math.floor(Math.random() * n)] = RIPE_HOLD
-
-      rooted = 0
       for (let slot = 0; slot < n; slot++) {
         const i = order[slot] as number
         const dx = design.direction[i * 3] as number
@@ -277,18 +268,29 @@ export function createSimulation(
         const reach = design.reach[i] as number
         let g = grown[i] as number
 
-        /* A seed waiting for its moment to leave or to sprout keeps the scene awake. */
-        if ((leave[i] as number) < Infinity || (sprout[i] as number) < Infinity) busy = true
+        if (waiting[i] && calm) {
+          waiting[i] = 0
+          const turn = design.order[i] as number
+          sprout[i] = time + (i < design.beads ? WRITE_AFTER + turn * WRITE_OVER : turn * FILL_OVER)
+        }
+        if (
+          waiting[i] ||
+          (leave[i] as number) < Infinity ||
+          (sprout[i] as number) < Infinity ||
+          hidden[i]
+        )
+          busy = true
         if (g < 1 && time >= (sprout[i] as number)) {
-          g = Math.min(1, g + dt / GROW)
+          /* Rounded as the 32-bit store will hold it: a seed a hair short of grown would be read back
+             as grown, and never be seen to finish. */
+          g = Math.fround(Math.min(1, g + dt / GROW))
           grown[i] = g
           if (g === 1) sprout[i] = Infinity
-          busy = true
         }
         if (still) {
           /* No motion: a blown seed fades where it stands, and fades back when its turn comes. */
           if (time >= (leave[i] as number)) {
-            hidden[i] = 1
+            hidden[i] = waiting[i] = 1
             leave[i] = Infinity
           }
           if (hidden[i] && time >= (sprout[i] as number)) {
@@ -301,112 +303,73 @@ export function createSimulation(
             opacity[i] = Math.min(1, Math.max(0, now + (toward ? dt : -dt) / STILL_FADE))
             busy = true
           }
-          if (hidden[i]) busy = true
         }
         if (g <= 0) continue
-        rooted += g
-
-        /* The air where the seed's tip rests. */
-        const px = hx + dx * reach
-        const py = hy + dy * reach
-        const pz = hz + dz * reach
-        toFilm(px, py, pz)
-        air.sample(px, py, pz, fx, fy)
-        const wx = air.x
-        const wy = air.y
-        const wz = air.z
-
-        /* Sway: the wind across the seed leans it, a damped spring rights it. */
-        const s = i * 4
-        const e = i * 6
-        const omega = 2 * Math.PI * (hertz[i] as number)
-        for (let a = 0; a < 2; a++) {
-          const lean =
-            SWAY_GIVE *
-            (wx * (across[e + a * 3] as number) +
-              wy * (across[e + a * 3 + 1] as number) +
-              wz * (across[e + a * 3 + 2] as number))
-          sway[s + 2 + a] =
-            (sway[s + 2 + a] as number) +
-            (omega * omega * (lean - (sway[s + a] as number)) -
-              2 * SWAY_DAMPING * omega * (sway[s + 2 + a] as number)) *
-              dt
-          sway[s + a] = (sway[s + a] as number) + (sway[s + 2 + a] as number) * dt
-        }
-        const sa = sway[s] as number
-        const sb = sway[s + 1] as number
-        let ax = dx + sa * (across[e] as number) + sb * (across[e + 3] as number)
-        let ay = dy + sa * (across[e + 1] as number) + sb * (across[e + 4] as number)
-        let az = dz + sa * (across[e + 2] as number) + sb * (across[e + 5] as number)
-        const length = 1 / Math.sqrt(ax * ax + ay * ay + az * az)
-        ax *= length
-        ay *= length
-        az *= length
-
-        /* The filaments trail the air, a little behind it. */
-        const follow = 1 - Math.exp(-9 * dt)
-        const b = i * 3
-        bend[b] = (bend[b] as number) + (wx * FILAMENT_GIVE - (bend[b] as number)) * follow
-        bend[b + 1] =
-          (bend[b + 1] as number) + (wy * FILAMENT_GIVE - (bend[b + 1] as number)) * follow
-        bend[b + 2] =
-          (bend[b + 2] as number) + (wz * FILAMENT_GIVE - (bend[b + 2] as number)) * follow
 
         const eased = smooth(g)
         const beak = (reach - root) * eased
         const tip = root + beak
-        const tx = hx + ax * tip
-        const ty = hy + ay * tip
-        const tz = hz + az * tip
-
+        const tx = hx + dx * tip
+        const ty = hy + dy * tip
+        const tz = hz + dz * tip
         /* A bead forms once the growing beak has passed its place, so its dot appears where it belongs. */
         const beadAt = design.bead[i] as number
         const past = beadAt ? (tip - beadAt) / (3 * BEAD_RADIUS) : 0
-        const beadSize = past > 0 ? smooth(past) : 0
+        const beadSize = past > 0 ? smooth(past) * (design.beadSize[i] as number) : 0
         const open = smooth((g - 0.45) / 0.55)
 
-        /* Letting go: its moment in a breath's wave has come, or it is full grown and the air is simply
-           too fast for it. It needs a free place in the air: a seed with two copies aloft holds on. */
+        /* Letting go: its moment in a breath's wave has come, or it is full grown and the wind frees it.
+           It needs a free place in the air: a seed with two copies aloft holds on. */
         const blown = time >= (leave[i] as number)
-        const free = aloft[i * COPIES] ? (aloft[i * COPIES + 1] ? -1 : 1) : 0
-        if (blown) {
-          leave[i] = Infinity
-          /* If it cannot go after all, it carries on as it was: growing, or grown. */
-          if (free < 0) sprout[i] = g < 1 ? 0 : Infinity
+        let freed = blown
+        if (blown) leave[i] = Infinity
+        if (windy && !blown && g === 1) {
+          toFilm(tx, ty, tz)
+          air.sample(fx, fy, ty)
+          const along = air.x * dx + air.y * dy + air.z * dz
+          /* Only the wind across the seed bends it. */
+          const wx = air.x - along * dx
+          const wy = air.y - along * dy
+          const wz = air.z - along * dz
+          const bending = Math.sqrt(wx * wx + wy * wy + wz * wz)
+          if (bending > (hold[i] as number) * 0.4) {
+            const speed = Math.sqrt(air.x * air.x + air.y * air.y + air.z * air.z)
+            /* 1 when the wind bends the seed toward the top of the head, -1 toward the stalk. */
+            const way =
+              (wx * (easy[i * 3] as number) +
+                wy * (easy[i * 3 + 1] as number) +
+                wz * (easy[i * 3 + 2] as number)) /
+              bending
+            const felt = bending * (1 - SHELTER * Math.max(0, along / speed))
+            freed = felt > (hold[i] as number) * (1 + AGAINST * (1 - way))
+          }
         }
-        if (
-          !still &&
-          free >= 0 &&
-          (blown || (g === 1 && wx * wx + wy * wy + wz * wz > (hold[i] as number) ** 2))
-        ) {
+        const free = flying[i * COPIES] ? (flying[i * COPIES + 1] ? -1 : 1) : 0
+        if (freed && free >= 0 && !still) {
           const f = (i * COPIES + free) * FLIGHT_FLOATS
-          const keep = LEAVE_WITH[0] + (LEAVE_WITH[1] - LEAVE_WITH[0]) * Math.random()
           flight[f] = tx
           flight[f + 1] = ty
           flight[f + 2] = tz
-          flight[f + 3] = wx * keep
-          flight[f + 4] = wy * keep
-          flight[f + 5] = wz * keep
-          flight[f + 6] = ax
-          flight[f + 7] = ay
-          flight[f + 8] = az
-          for (let a = 0; a < 3; a++) {
-            flight[f + 9 + a] = (Math.random() - 0.5) * TUMBLE
-            flight[f + 12 + a] = bend[b + a] as number
-          }
+          flight[f + 3] = flight[f + 4] = flight[f + 5] = 0
+          flight[f + 6] = dx
+          flight[f + 7] = dy
+          flight[f + 8] = dz
           flight[f + ROLL] = mark[i * 2 + 1] as number
-          flight[f + SPIN] = (Math.random() - 0.5) * 2.6
+          flight[f + SPIN] = (Math.random() - 0.5) * 2 * TURN
           flight[f + AGE] = 0
           flight[f + BEAK] = beak
           flight[f + OPEN] = open
           flight[f + BEAD] = beadSize
-          aloft[i * COPIES + free] = 1
+          flight[f + FALL] =
+            SINK * (SINK_SPREAD[0] + Math.random() * (SINK_SPREAD[1] - SINK_SPREAD[0]))
+          flying[i * COPIES + free] = 1
           grown[i] = 0
-          sway.fill(0, s, s + 4)
-          hold[i] = HOLD[0] + Math.random() * (HOLD[1] - HOLD[0])
-          if (!blown) sprout[i] = time + REPLACE_AFTER * (1 + Math.random())
+          leave[i] = sprout[i] = Infinity
+          waiting[i] = 1
+          busy = true
           continue
         }
+        if (g < 1) busy = true
 
         out = emit(
           out,
@@ -414,13 +377,10 @@ export function createSimulation(
           ty,
           tz,
           beak,
-          ax,
-          ay,
-          az,
+          dx,
+          dy,
+          dz,
           open,
-          bend[b] as number,
-          bend[b + 1] as number,
-          bend[b + 2] as number,
           opacity[i] as number,
           tip - beadAt,
           beadSize,
@@ -430,16 +390,11 @@ export function createSimulation(
       }
 
       const flightBeak = R * FLIGHT_BEAK
-      for (let slot = 0; slot < aloft.length; slot++) {
-        if (!aloft[slot]) continue
-        busy = true
+      const right = 1 - Math.exp(-dt / UPRIGHT)
+      for (let slot = 0; slot < flying.length; slot++) {
+        if (!flying[slot]) continue
         const i = Math.floor(slot / COPIES)
         const f = slot * FLIGHT_FLOATS
-        /* Three unlike numbers from the seed's one: how it differs from the average seed. */
-        const own = mark[i * 2] as number
-        const light = 1 + SPREAD * (own - 0.5)
-        const loose = 1 + SPREAD * (((own * 7.13) % 1) - 0.5)
-        const pendulum = 2 * Math.PI * PENDULUM_HERTZ * (1 + SPREAD * (((own * 3.71) % 1) - 0.5))
         let px = flight[f] as number
         let py = flight[f + 1] as number
         let pz = flight[f + 2] as number
@@ -452,19 +407,27 @@ export function createSimulation(
           fy < bounds.bottom ||
           fy > bounds.top
         ) {
-          aloft[slot] = 0
+          flying[slot] = 0
           continue
         }
-        air.sample(px, py, pz, fx, fy)
+        aloft++
+        air.sample(fx, fy, py)
+        const own = mark[i * 2] as number
+        const bearing = mark[i * 2 + 1] as number
+        const follow =
+          1 -
+          Math.exp(
+            -dt / (FOLLOW * (FOLLOW_SPREAD[0] + own * (FOLLOW_SPREAD[1] - FOLLOW_SPREAD[0]))),
+          )
 
-        /* Drag pulls its velocity toward the air's; it sinks slowly through still air. */
-        const catchUp = 1 - Math.exp(-DRAG * light * dt)
-        const ox = air.x - (flight[f + 3] as number)
-        const oy = air.y - (flight[f + 4] as number)
-        const oz = air.z - SINK * loose - (flight[f + 5] as number)
-        const velX = (flight[f + 3] as number) + ox * catchUp
-        let velY = (flight[f + 4] as number) + oy * catchUp
-        const velZ = (flight[f + 5] as number) + oz * catchUp
+        /* It takes up the air's velocity, plus its own steady fall and the level drift that carries it
+           off. */
+        const ox = air.x + onward[0] * DRIFT + Math.cos(bearing) * STRAY - (flight[f + 3] as number)
+        const oy = air.y + onward[1] * DRIFT + Math.sin(bearing) * STRAY - (flight[f + 4] as number)
+        const oz = air.z - (flight[f + FALL] as number) - (flight[f + 5] as number)
+        const velX = (flight[f + 3] as number) + ox * follow
+        let velY = (flight[f + 4] as number) + oy * follow
+        const velZ = (flight[f + 5] as number) + oz * follow
         px += velX * dt
         py += velY * dt
         pz += velZ * dt
@@ -479,30 +442,14 @@ export function createSimulation(
         flight[f + 4] = velY
         flight[f + 5] = velZ
 
-        /* It hangs like a pendulum: upright in still air, tipped the way the air drags its pappus. */
-        let gx = ox * FLIGHT_TILT
-        let gy = oy * FLIGHT_TILT
-        let gz = 1 + oz * FLIGHT_TILT
-        const upright = 1 / Math.sqrt(gx * gx + gy * gy + gz * gz)
-        gx *= upright
-        gy *= upright
-        gz *= upright
+        /* It comes upright and stays there, tipped a little the way the air is drawing its pappus. */
+        const lean = Math.min(TILT, TILT_MOST / (Math.sqrt(ox * ox + oy * oy) + 1e-6))
         let ax = flight[f + 6] as number
         let ay = flight[f + 7] as number
         let az = flight[f + 8] as number
-        const swing = pendulum * pendulum
-        const settle = 2 * PENDULUM_DAMPING * pendulum
-        const turnX =
-          (flight[f + 9] as number) + (swing * (gx - ax) - settle * (flight[f + 9] as number)) * dt
-        const turnY =
-          (flight[f + 10] as number) +
-          (swing * (gy - ay) - settle * (flight[f + 10] as number)) * dt
-        const turnZ =
-          (flight[f + 11] as number) +
-          (swing * (gz - az) - settle * (flight[f + 11] as number)) * dt
-        ax += turnX * dt
-        ay += turnY * dt
-        az += turnZ * dt
+        ax += (ox * lean - ax) * right
+        ay += (oy * lean - ay) * right
+        az += (1 - az) * right
         const length = 1 / Math.sqrt(ax * ax + ay * ay + az * az)
         ax *= length
         ay *= length
@@ -510,24 +457,13 @@ export function createSimulation(
         flight[f + 6] = ax
         flight[f + 7] = ay
         flight[f + 8] = az
-        flight[f + 9] = turnX
-        flight[f + 10] = turnY
-        flight[f + 11] = turnZ
 
-        const follow = 1 - Math.exp(-9 * dt)
-        const limit = FILAMENT_LIMIT / FILAMENT_GIVE
-        for (let a = 0; a < 3; a++) {
-          const across = Math.max(-limit, Math.min(limit, a === 0 ? ox : a === 1 ? oy : oz))
-          flight[f + 12 + a] =
-            (flight[f + 12 + a] as number) +
-            (across * FILAMENT_GIVE - (flight[f + 12 + a] as number)) * follow
-        }
         const roll = (flight[f + ROLL] as number) + (flight[f + SPIN] as number) * dt
         const beak =
           (flight[f + BEAK] as number) +
           (flightBeak - (flight[f + BEAK] as number)) * (1 - Math.exp(-BEAK_DRAW * dt))
         /* A seed taken before its pappus had opened opens it in the air. */
-        const open = Math.min(1, (flight[f + OPEN] as number) + 2 * dt)
+        const open = Math.min(1, (flight[f + OPEN] as number) + dt)
         flight[f + ROLL] = roll
         flight[f + AGE] = age
         flight[f + BEAK] = beak
@@ -545,60 +481,54 @@ export function createSimulation(
           ay,
           az,
           open,
-          flight[f + 12] as number,
-          flight[f + 13] as number,
-          flight[f + 14] as number,
           Math.min(1, (LIFETIME - age) / FADE_OUT),
           Math.min((design.reach[i] as number) - beadAt, beak - BEAD_RADIUS),
-          flight[f + BEAD] as number,
-          mark[i * 2] as number,
+          (flight[f + BEAD] as number) *
+            (BEAD_DRIES_TO + (1 - BEAD_DRIES_TO) * Math.exp(-age / BEAD_DRIES_OVER)),
+          own,
           roll,
         )
       }
 
       sim.count = out / INSTANCE_FLOATS
-      sim.busy = busy
+      sim.aloft = aloft
+      sim.busy = busy || aloft > 0
     },
 
     blow(bx, by) {
       air.breathe(bx, by)
-      /* The breath knocks the head back, away from the viewer and down the breeze. */
-      if (!still) {
-        head[3] = (head[3] as number) + breeze[0] * BREATH_KNOCK
-        head[4] = (head[4] as number) + BREATH_KNOCK
-      }
       for (let i = 0; i < n; i++) {
         /* A seed that has barely sprouted holds on and keeps growing. One that has not sprouted yet
-           waits its turn again, so the name is rewritten from the start, in order. */
+           waits for calm air again, so the name is rewritten from the start, in order. */
         const g = grown[i] as number
         if (hidden[i] || (g > 0 && g < BLOWABLE)) continue
+        if (!g) {
+          sprout[i] = Infinity
+          waiting[i] = 1
+          continue
+        }
         const reach = design.reach[i] as number
         toFilm(
-          design.head[0] + (design.direction[i * 3] as number) * reach,
-          design.head[1] + (design.direction[i * 3 + 1] as number) * reach,
-          design.head[2] + (design.direction[i * 3 + 2] as number) * reach,
+          hx + (design.direction[i * 3] as number) * reach,
+          hy + (design.direction[i * 3 + 1] as number) * reach,
+          hz + (design.direction[i * 3 + 2] as number) * reach,
         )
-        const wave = Math.hypot(fx - bx, fy - by) / WAVE_SPEED + Math.random() * 0.09
-        if (g) leave[i] = time + wave
-        const turn = design.order[i] as number
-        sprout[i] =
-          time +
-          BARE_FOR +
-          (i < design.beads ? WRITE_AFTER + turn * WRITE_OVER : turn * FILL_OVER) +
-          (still ? 0 : Math.random() * 0.12)
+        leave[i] = time + Math.hypot(fx - bx, fy - by) / WAVE_SPEED + Math.random() * 0.09
       }
+      sim.busy = true
     },
 
     setStill(value) {
-      still = air.calm = value
-      if (!value) return
-      aloft.fill(0)
+      if (still === value) return
+      still = value
+      air.settle()
+      flying.fill(0)
       grown.fill(1)
       sprout.fill(Infinity)
       leave.fill(Infinity)
-      sway.fill(0)
-      bend.fill(0)
-      head.fill(0)
+      waiting.fill(0)
+      hidden.fill(0)
+      opacity.fill(1)
     },
 
     setBounds(film) {
@@ -613,27 +543,21 @@ export function createSimulation(
     },
 
     writeScene(scene) {
-      const hx = design.head[0] + (head[0] as number)
-      const hy = design.head[1] + (head[1] as number)
-      const hz = design.head[2] + (head[2] as number)
       scene[SCENE.head] = hx
       scene[SCENE.head + 1] = hy
       scene[SCENE.head + 2] = hz
       scene[SCENE.head + 3] = R
-      /* The stalk is planted where it always is and rises straight; its upper end arrives from below
-         wherever the head is now, so the head's sway bends it. It ends at the top of the receptacle. */
-      for (let a = 0; a < 3; a++) {
-        const foot = (design.head[a] as number) + (stalkFoot[a] as number)
-        scene[SCENE.stalk + a] = foot
-        scene[SCENE.stalk + 4 + a] = foot + (a === 2 ? STALK_RISE : 0)
-      }
-      scene[SCENE.stalk + 8] = hx - STALK_BOW
-      scene[SCENE.stalk + 9] = hy
-      scene[SCENE.stalk + 10] = hz - STALK_ARRIVAL
-      scene[SCENE.stalk + 12] = hx
-      scene[SCENE.stalk + 13] = hy
-      scene[SCENE.stalk + 14] = hz + RECEPTACLE_RADIUS
+      /* The stalk rises straight from its foot and arrives under the head, ending at the top of the
+         receptacle. It does not move. */
+      scene.set([hx + stalkFoot[0], hy + stalkFoot[1], hz + stalkFoot[2]], SCENE.stalk)
+      scene.set(
+        [hx + stalkFoot[0], hy + stalkFoot[1], hz + stalkFoot[2] + STALK_RISE],
+        SCENE.stalk + 4,
+      )
+      scene.set([hx - STALK_BOW, hy, hz - STALK_ARRIVAL], SCENE.stalk + 8)
+      scene.set([hx, hy, hz + RECEPTACLE_RADIUS], SCENE.stalk + 12)
     },
   }
+  sim.step(0)
   return sim
 }

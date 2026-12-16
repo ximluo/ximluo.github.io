@@ -16,9 +16,16 @@ import { add, dot, scale, seeded, sub, type Vec3 } from "./vec"
 export const WALL_Y = 0.6
 /** Where the centre of the head's shadow falls on the wall: (x, z). */
 const SHADOW_CENTRE: readonly [number, number] = [0, 1]
-/** Radius of a bead, and of the receptacle the seeds grow from. */
-export const BEAD_RADIUS = 0.0015
+/** Radius of the smallest bead, and of the receptacle the seeds grow from. */
+export const BEAD_RADIUS = 0.001
 export const RECEPTACLE_RADIUS = 0.0065
+/** Angular radius of the light, as a tangent: it sets how soft every shadow is. Just under the real
+    sun's 0.265 degrees, so each bead's dot is a blur and the dots of a letter run together. */
+export const SUN_RADIUS = 0.0042
+/** A dot is blurred by the light's width times the bead's distance from the wall. A bead whose blur
+    would be wider than itself is made larger, to this share of the blur, so that the letters farthest
+    from the head are not washed out. */
+const BEAD_HOLDS = 0.75
 
 export interface Sunlit {
   /** Sun azimuth and elevation in degrees: the light travels along
@@ -46,6 +53,8 @@ export interface Design {
   readonly direction: Float32Array
   readonly reach: Float32Array
   readonly bead: Float32Array
+  /** Per seed: the radius of its bead, in units of BEAD_RADIUS. */
+  readonly beadSize: Float32Array
   /** Per bead: where its dot lies on the wall (x, z). */
   readonly dots: Float32Array
   /** Per seed, 0 to 1: its place in the order the clock regrows. Beads follow the name as it is written,
@@ -56,9 +65,9 @@ export interface Design {
 /* The numbers of the Blender design this is ported from (round-4/scripts/j_design.py, j_wide.json). */
 /** The name is made as large as fits in the shadow of this fraction of the head. */
 const NAME_FIT = 0.95
-const DOT_SPACING = 0.0022
+const DOT_SPACING = 0.0016
 const DOT_STRETCH = 1.5
-const DOT_INSET = 0.0007
+const DOT_INSET = 0.0008
 /** Beads may sit out to this fraction of the radius and no nearer the centre than `BEAD_INNER`. */
 const BEAD_OUTER = 1.04
 const BEAD_INNER = 0.3
@@ -121,6 +130,7 @@ export function solve(layout: Sunlit): Design {
   const direction: number[] = []
   const reach: number[] = []
   const bead: number[] = []
+  const beadSize: number[] = []
   const dots: number[] = []
   const order: number[] = []
   /* Which line a dot belongs to, from its height: the block of lines, as set, is centred on the shadow's
@@ -163,6 +173,7 @@ export function solve(layout: Sunlit): Design {
       const tip = R * (TIP_SPREAD[0] + (TIP_SPREAD[1] - TIP_SPREAD[0]) * random())
       reach.push(Math.max(tip, distance + 2 * BEAD_RADIUS))
       bead.push(distance)
+      beadSize.push(Math.max(1, (t * SUN_RADIUS * BEAD_HOLDS) / BEAD_RADIUS))
       dots.push(q[0], q[2])
       const row = Math.min(
         lines.length - 1,
@@ -203,6 +214,7 @@ export function solve(layout: Sunlit): Design {
     open.pop()
     reach.push(R * (TIP_SPREAD[0] + (TIP_SPREAD[1] + 0.01 - TIP_SPREAD[0]) * random()))
     bead.push(0)
+    beadSize.push(0)
     order.push(random())
   }
 
@@ -215,6 +227,7 @@ export function solve(layout: Sunlit): Design {
     direction: Float32Array.from(direction),
     reach: Float32Array.from(reach),
     bead: Float32Array.from(bead),
+    beadSize: Float32Array.from(beadSize),
     dots: Float32Array.from(dots),
     order: Float32Array.from(order),
   }

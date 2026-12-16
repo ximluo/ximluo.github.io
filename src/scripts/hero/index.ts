@@ -4,8 +4,9 @@ import { createRenderer, FILAMENTS, type Renderer } from "./renderer"
 import { createScene, frameScene, haloScale, type Colour, type Scene } from "./scene"
 
 /* The live hero: mounts on the element HeroLive.astro writes, which already shows the poster. The canvas
-   takes over once it has drawn the same picture, and from then on this file only decides when to draw:
-   never off screen, never in a hidden tab, and under reduced motion only while a blow is fading. */
+   takes over once it has drawn the same picture, and from then on this file only decides when to draw.
+   The clock is still until the visitor moves the air, so most of the time nothing is drawn at all:
+   frames run only while seeds are in the air or growing back, and never off screen or in a hidden tab. */
 
 /** Device pixels drawn per CSS pixel, at most: past this the filaments gain nothing a viewer can see.
     And the most pixels drawn in all, so a very large window does not cost a very large frame. */
@@ -15,17 +16,14 @@ const MAX_PIXELS = 6_000_000
 const MAX_STEP = 1 / 30
 /** A press that travels farther than this before it lifts was a sweep of wind, not a blow. */
 const TAP_SLOP = 10
-/** Scrolling carries the plant through the air: this share of the page's speed is felt as a draught,
-    up to a limit in metres a second. */
-const SCROLL_DRAUGHT = 0.4
-const DRAUGHT_LIMIT = 0.6
 
 /* Quality steps down when frames run long: first the resolution, then filaments per pappus. Frames are
-   judged a window at a time. A window slower than SLOW on average takes the next step. If a step does
-   not help, the frame rate is being capped by something else (a low-power mode, say), so the step is
-   undone and quality is left alone. And if the hero is a slideshow even so (software rendering), it
-   stops moving altogether and behaves as it does under reduced motion: a still frame is better than a
-   stutter. Times are milliseconds. */
+   judged a window at a time. A window in which most frames took longer than SLOW takes the next step;
+   one hitch in an otherwise quick window, the page busy with something else for a moment, does not.
+   If a step does not help, the frame rate is being capped by something else (a low-power mode, say),
+   so the step is undone and quality is left alone. And if the hero is a slideshow even so (software
+   rendering), it stops moving altogether and behaves as it does under reduced motion: a still frame
+   is better than a stutter. Times are milliseconds. */
 const QUALITY: readonly { readonly scale: number; readonly filaments: number }[] = [
   { scale: 1, filaments: FILAMENTS },
   { scale: 0.8, filaments: FILAMENTS },
@@ -69,15 +67,13 @@ function mount(root: HTMLElement): void {
 
   let onScreen = false
   let lost = false
-  let scrolled = false
-  let scrollTop = scrollY
-  let dirty = false
   let request = 0
   let last = 0
 
   let level = 0
   let warm = 0
   let frames = 0
+  let slowFrames = 0
   let elapsed = 0
   let before = 0
   let settled = false
@@ -145,8 +141,23 @@ function mount(root: HTMLElement): void {
     const box = root.getBoundingClientRect()
     pageX = box.left + scrollX
     pageY = box.top + scrollY
-    dirty = true
+
+    /* Sizing a canvas empties it. Drawing again here, in the same turn, means the browser never shows
+       the empty one: a window being dragged to a new size gets a whole picture at every step. */
+    next.simulation.writeScene(renderer.scene)
+    render()
     wake()
+  }
+
+  /** Draws the scene as it stands. */
+  const render = () => {
+    if (!scene) return
+    renderer.draw(scene.simulation.instances, scene.simulation.count, quality().filaments)
+    if (root.dataset["live"] === undefined) {
+      /* The first frame is the poster's own picture; from here the canvas is what is seen. */
+      root.dataset["live"] = ""
+      button.hidden = false
+    }
   }
 
   const tick = (now: number) => {
@@ -156,13 +167,11 @@ function mount(root: HTMLElement): void {
     const dt = Math.min(frame / 1000 || 1 / 60, MAX_STEP)
     last = now
     const { simulation } = scene
-    /* Coming back from a pause, whatever the page scrolled meanwhile is not wind. */
-    if (!frame) scrollTop = scrollY
 
     /* The pointer's travel since the last frame becomes one puff of air, moving as the pointer moved. */
-    if (pointer.time > pointer.fromTime && !still()) {
+    if (pointer.time > pointer.fromTime) {
       const seconds = Math.max(pointer.time - pointer.fromTime, 8) / 1000
-      if (seconds < 0.1) {
+      if (seconds < 0.1 && !still()) {
         const speed = scene.head[2] / view.scale / seconds
         const across = (pointer.x - pointer.fromX) * speed
         const upward = (pointer.fromY - pointer.y) * speed
@@ -181,26 +190,8 @@ function mount(root: HTMLElement): void {
       pointer.fromTime = pointer.time
     }
 
-    /* The page scrolling up is the plant rising through the air, which it feels as a wind downward. */
-    if (scrolled) {
-      const speed = ((scrollY - scrollTop) / dt) * (scene.head[2] / view.scale) * SCROLL_DRAUGHT
-      const down = -Math.max(-DRAUGHT_LIMIT, Math.min(DRAUGHT_LIMIT, speed))
-      const { up } = scene.camera
-      if (!still()) simulation.air.draught(up[0] * down, up[1] * down, up[2] * down)
-      scrollTop = scrollY
-      scrolled = false
-    }
-
     simulation.step(dt)
-    simulation.writeScene(renderer.scene)
-    renderer.draw(simulation.instances, simulation.count, quality().filaments)
-    dirty = false
-    if (!root.dataset["live"]) {
-      /* The first frame is the poster's own picture; from here the canvas is what is seen. */
-      root.dataset["live"] = ""
-      button.hidden = false
-    }
-
+    render()
     if (frame && !settled) adapt(frame)
     wake()
   }
@@ -208,16 +199,19 @@ function mount(root: HTMLElement): void {
   const adapt = (frame: number) => {
     if (frame > STALL || (warm += frame) < WARM_UP) return
     elapsed += frame
+    if (frame > SLOW) slowFrames++
     if (++frames < 6 || elapsed < WINDOW) return
     const average = elapsed / frames
-    frames = elapsed = 0
-    const helped = !before || average < before * 0.9
-    if (helped && average > SLOW && level < QUALITY.length - 1) {
-      before = average
-      level++
-    } else if (helped && average <= HOPELESS) {
+    const slow = slowFrames * 2 > frames
+    frames = slowFrames = elapsed = 0
+    if (!slow) {
       before = 0
       return
+    }
+    const helped = !before || average < before * 0.9
+    if (helped && level < QUALITY.length - 1) {
+      before = average
+      level++
     } else {
       /* The last step bought nothing, or there are no steps left. */
       if (!helped) level--
@@ -227,11 +221,12 @@ function mount(root: HTMLElement): void {
     layout()
   }
 
-  /** Draws the next frame, if there is anything to see and any reason for it to differ. */
+  /** Asks for the next frame, if the hero can be seen and its picture is about to change: the pointer
+      has moved, or the simulation has something in motion. Otherwise nothing runs. */
   const wake = () => {
-    const moving = dirty || !still() || scene?.simulation.busy
-    if (request || lost || !scene || !onScreen || document.hidden || !moving) {
-      if (!request) last = warm = frames = elapsed = 0
+    const moving = scene?.simulation.busy || (pointer.time > pointer.fromTime && !still())
+    if (request || lost || !onScreen || document.hidden || !moving) {
+      if (!request) last = warm = frames = slowFrames = elapsed = 0
       return
     }
     request = requestAnimationFrame(tick)
@@ -295,14 +290,6 @@ function mount(root: HTMLElement): void {
     }
   })
 
-  addEventListener(
-    "scroll",
-    () => {
-      scrolled = true
-    },
-    { passive: true },
-  )
-
   /* The pointer is wind. A finger is too, sideways: vertical drags stay the page's (touch-action: pan-y). */
   root.addEventListener(
     "pointermove",
@@ -328,8 +315,6 @@ function mount(root: HTMLElement): void {
       keyed ? scene.head[0] : view.film.left + (event.pageX - pageX) / view.scale,
       keyed ? scene.head[1] : view.film.top - (event.pageY - pageY) / view.scale,
     )
-    /* Under reduced motion the loop is asleep; this frame starts the fade, which keeps it awake. */
-    dirty = true
     wake()
   })
 }
