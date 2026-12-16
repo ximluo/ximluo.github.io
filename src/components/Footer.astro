@@ -1,8 +1,16 @@
 ---
-import { contact, site } from "../content/site"
+import { contact } from "../content/site"
+
+interface Props {
+  /** Where the links begin: on the 72px grid or at the frame edge, wherever the page's header puts the
+      name, so the page's first and last lines start together. */
+  align: "grid" | "edge"
+}
+
+const { align } = Astro.props
 ---
 
-<footer class="footer frame">
+<footer class:list={["footer frame", `footer--${align}`]}>
   <div class="footer__inner">
     <ul class="footer__links">
       {contact.map(({ label, href }) => (
@@ -14,7 +22,6 @@ import { contact, site } from "../content/site"
       ))}
     </ul>
     <p class="visually-hidden" role="status" data-copy-status></p>
-    <p class="footer__name">{site.name}</p>
   </div>
 </footer>
 
@@ -23,13 +30,13 @@ import { contact, site } from "../content/site"
     padding-inline: var(--edge);
   }
 
+  .footer--grid {
+    padding-inline: var(--grid);
+  }
+
+  /* The links stand a little nearer the page above them than the page's end below. */
   .footer__inner {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    min-height: 90px;
-    padding-top: 19px;
-    border-top: 1px solid var(--rule);
+    padding-block: 22px 30px;
   }
 
   .footer__links {
@@ -44,22 +51,9 @@ import { contact, site } from "../content/site"
     white-space: nowrap;
   }
 
-  .footer__name {
-    font-size: var(--text-2);
-    line-height: var(--text-2-line);
-    color: var(--ink-60);
-  }
-
   @media (hover: hover) {
     .footer__link:hover {
       text-decoration-thickness: 2px;
-    }
-  }
-
-  @media (max-width: 1023px) {
-    .footer__name {
-      font-size: var(--text-3);
-      line-height: var(--text-3-line);
     }
   }
 

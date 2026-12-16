@@ -3,8 +3,6 @@ import type { ImageMetadata } from "astro"
 export interface Link {
   label: string
   href: string
-  /** Cobalt, the colour kept for live demos. */
-  accent?: boolean
 }
 
 /** A sentence that may end in a link, as in "A flower ecosystem simulated live on the GPU. Live demo". */

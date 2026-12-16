@@ -85,11 +85,6 @@ const path = pagePath(Astro.url)
     margin-top: calc(var(--nav-y) - (var(--target) - 1lh) / 2);
     font-size: var(--text-2);
     line-height: var(--text-2-line);
-    color: var(--ink-75);
-  }
-
-  .header__link[aria-current] {
-    color: var(--ink);
   }
 
   .header__link[aria-current]::after {
@@ -103,9 +98,12 @@ const path = pagePath(Astro.url)
     view-transition-name: nav-underline;
   }
 
+  /* With every item in the same ink, a hovered item is underlined where the current one is. */
   @media (hover: hover) {
-    .header__link:hover {
-      color: var(--ink);
+    .header__link:not([aria-current]):hover {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.22em;
     }
   }
 

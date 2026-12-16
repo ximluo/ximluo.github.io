@@ -3,19 +3,12 @@
    are set in whole pixels throughout, because Figma rounds them that way. */
 
 :root {
+  /* One ink for all text, rules and marks, as in a print: hierarchy comes from size, face and place. */
   --ink: #0e0f10;
-  --ink-80: rgb(14 15 16 / 0.8);
-  --ink-75: rgb(14 15 16 / 0.75);
-  --ink-70: rgb(14 15 16 / 0.7);
-  --ink-65: rgb(14 15 16 / 0.65);
-  --ink-62: rgb(14 15 16 / 0.62);
-  /* The lightest grey for text under 24px: 4.6:1 on the wall. The frames' 0.55 and 0.5 measure under 4.5:1. */
-  --ink-60: rgb(14 15 16 / 0.6);
-  --rule: rgb(14 15 16 / 0.12);
-  --rule-index: rgb(14 15 16 / 0.14);
-  --panel: rgb(14 15 16 / 0.05);
-  --cobalt: #2344d3;
   --wall: #e6e3e2;
+  /* The wall's plaster: light and dark specks, both translucent, laid over whichever wall colour the
+     layout has (scripts/grain.ts). Anything that paints the wall, such as the hero, can lay it on too. */
+  --grain: url("../assets/grain.png");
 
   --display: var(--font-imbue);
   --text: var(--font-piazzolla);
@@ -39,9 +32,11 @@
   --text-3: 13px;
   --text-3-line: 18px;
 
-  --shadow-print: 0 1px 3px rgb(14 15 16 / 0.12), 0 8px 20px rgb(14 15 16 / 0.06);
-  --shadow-art: 0 1px 2px rgb(14 15 16 / 0.12), 0 6px 15px rgb(14 15 16 / 0.06);
-  --shadow-thumb: 0 1px 2px rgb(14 15 16 / 0.12), 0 3px 8px rgb(14 15 16 / 0.06);
+  /* Pictures hang a few millimetres off the wall, lit like the hero from the upper right, so every
+     shadow falls down and to the left at the same angle: a close, sharp one and a soft one. */
+  --shadow-print: -1px 1px 2px rgb(14 15 16 / 0.12), -4px 4px 10px rgb(14 15 16 / 0.07);
+  --shadow-art: -1px 1px 2px rgb(14 15 16 / 0.12), -3px 3px 8px rgb(14 15 16 / 0.07);
+  --shadow-thumb: -1px 1px 2px rgb(14 15 16 / 0.12), -2px 2px 5px rgb(14 15 16 / 0.06);
 
   /* The page frame, its outer edge (header on Art and project pages, footer) and the 72px grid margin
      that Home, Work and About sit on. */
@@ -86,7 +81,7 @@
     --text-1-line: 26px;
     --text-2: 15px;
     --text-2-line: 22px;
-    --shadow-print: 0 1px 3px rgb(14 15 16 / 0.12), 0 7px 18px rgb(14 15 16 / 0.06);
+    --shadow-print: -1px 1px 2px rgb(14 15 16 / 0.12), -3px 3px 9px rgb(14 15 16 / 0.07);
     --shadow-art: var(--shadow-thumb);
   }
 }

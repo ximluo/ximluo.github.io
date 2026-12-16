@@ -15,9 +15,9 @@ const { text, link } = line
 {link && " "}
 {link &&
   (plain ? (
-    <span class:list={["underline", { accent: link.accent }]}>{link.label}</span>
+    <span class="underline">{link.label}</span>
   ) : (
-    <a class:list={["line-link underline", { accent: link.accent }]} href={link.href}>
+    <a class="line-link underline" href={link.href}>
       {link.label}
     </a>
   ))}

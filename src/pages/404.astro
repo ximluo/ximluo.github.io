@@ -1,9 +1,10 @@
 ---
+import { getImage } from "astro:assets"
+import seed from "../assets/seed.png"
 import { projects } from "../content/projects"
 import { redirects } from "../content/redirects"
 import { sections } from "../content/site"
 import Base from "../layouts/Base.astro"
-import { seedSprite } from "../lib/seeds"
 
 /* Every single-segment address that answers, so /portfolio/<id> from the first site can be forwarded. */
 const known = [
@@ -15,8 +16,8 @@ const known = [
   .filter((path) => /^\/[a-z0-9-]+$/.test(path))
   .map((path) => path.slice(1))
 
-/* One loose seed from the Home hero crosses the page; an upright one reads best on its own. */
-const seed = await seedSprite(6, "webp")
+/* One loose seed crosses the page: a cut-out from the render the Home hero was first modelled on. */
+const drifting = await getImage({ src: seed, format: "webp" })
 ---
 
 <Base title="Not found" description="This page doesn’t exist." header={{ align: "edge" }} noindex>
@@ -52,7 +53,7 @@ const seed = await seedSprite(6, "webp")
     <div class="drift__path">
       <img
         class="drift__seed"
-        src={seed.src}
+        src={drifting.src}
         width={seed.width}
         height={seed.height}
         alt=""

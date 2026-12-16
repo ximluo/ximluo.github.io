@@ -1,12 +1,9 @@
 ---
-import Hero from "../components/Hero.astro"
+import HeroLive from "../components/HeroLive.astro"
 import HomeRow from "../components/HomeRow.astro"
 import { bands, contact, sections, site } from "../content/site"
 import Base from "../layouts/Base.astro"
-import { heroLayouts } from "../lib/hero"
-import { resolveLayouts } from "../lib/pictures"
-
-const preloads = await resolveLayouts(heroLayouts)
+import { heroPosters } from "../lib/hero-live"
 
 const person = {
   "@context": "https://schema.org",
@@ -22,7 +19,7 @@ const person = {
 
 <Base description={site.description} header={{ align: "grid" }}>
   <Fragment slot="head">
-    {preloads.map(({ media, avif, sizes }) => (
+    {heroPosters.map(({ media, avif, sizes }) => (
       <link
         rel="preload"
         as="image"
@@ -56,52 +53,55 @@ const person = {
   </Fragment>
 
   <h1 class="visually-hidden">{site.name}</h1>
-  <Hero />
-  <div class="home frame">
-    <p class="home__statement">{site.statement}</p>
-    {/* A list rather than a second "Sections" landmark: the header above is the page's navigation. */}
-    <ul class="rows">
-      {sections.map(({ id, label, href }) => (
-        <HomeRow label={label} href={href} band={bands[id]} />
-      ))}
-    </ul>
+  <div class="home__hero">
+    <HeroLive />
+    <p class="home__statement frame">{site.statement}</p>
   </div>
+  {/* A list rather than a second "Sections" landmark: the header above is the page's navigation. */}
+  <ul class="rows frame">
+    {sections.map(({ id, label, href }) => (
+      <HomeRow label={label} href={href} band={bands[id]} />
+    ))}
+  </ul>
 </Base>
 
 <style>
-  .home {
-    padding: 0 var(--grid) 47px;
+  /* On Home the header lies over the top of the hero, where it stands on every other page, so the hero
+     is the whole first screen. */
+  :global(body > .header) {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
   }
 
-  .home__statement {
+  .home__hero {
     position: relative;
-    margin-top: -42px;
+  }
+
+  /* The statement stands at the hero's foot, on the grid, just above the rows. */
+  .home__statement {
+    position: absolute;
+    inset: auto 0 30px;
+    padding-inline: var(--grid);
     font-size: var(--text-2);
     line-height: var(--text-2-line);
+    pointer-events: none;
   }
 
-  /* How strong a row's picture is at rest and on the hovered row, and how far that row's arrow moves. */
+  /* The rows follow the hero directly and the footer follows them. How strong a row's picture is at
+     rest and on the hovered row, and how far that row's arrow moves. */
   .rows {
     --band-rest: 0.8;
     --band-hover: 1;
     --arrow-shift: 4px;
-    margin-top: 36px;
-    border-bottom: 1px solid var(--rule);
+    padding-inline: var(--grid);
   }
 
   @media (max-width: 599px) {
-    .home {
-      padding-bottom: 35px;
-    }
-
     .home__statement {
-      margin-top: -35px;
+      bottom: 24px;
       font-size: var(--text-3);
       line-height: var(--text-3-line);
-    }
-
-    .rows {
-      margin-top: 30px;
     }
   }
 </style>

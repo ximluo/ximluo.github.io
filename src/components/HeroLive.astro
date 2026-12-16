@@ -1,0 +1,145 @@
+---
+import { heroAlt, heroFrames, heroPosters } from "../lib/hero-live"
+
+/* The hero is a picture first: a poster per layout, captured from the live renderer, placed by the same
+   numbers the renderer uses (src/scripts/hero/compositions.ts). It is the page's largest paint, and all
+   there is without JavaScript or WebGL2. The script then draws the same frame into the canvas, which
+   takes the poster's place. Both are transparent where the wall is bare, so the wall is the page's own. */
+---
+
+<div class="hero-live" data-hero-live>
+  <picture class="hero-live__still">
+    {heroPosters.map(({ media, sizes, avif, webp }) => (
+      <>
+        <source type="image/avif" media={media} srcset={avif} sizes={sizes} />
+        <source type="image/webp" media={media} srcset={webp} />
+      </>
+    ))}
+    <img
+      class="hero-live__poster"
+      src={heroPosters[0]?.webp}
+      alt={heroAlt}
+      decoding="async"
+      fetchpriority="high"
+    />
+  </picture>
+  <canvas class="hero-live__canvas" aria-hidden="true"></canvas>
+  <button class="hero-live__blow" type="button" aria-label="Blow the dandelion" hidden></button>
+</div>
+
+<style is:inline set:html={heroFrames}></style>
+
+<script src="../scripts/hero/index.ts"></script>
+
+<style>
+  /* The hero fills the window as it first appears. It is a size container, so the poster can be placed
+     in units of the hero's own box, and a group of its own, so the poster and the canvas can cross.
+     Vertical drags stay the page's; sideways ones are wind. */
+  .hero-live {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 320px;
+    overflow: clip;
+    container-type: size;
+    isolation: isolate;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The poster's layer covers the hero and fades out over its foot, as the canvas does (FOOT in
+     compositions.ts), so the stalk meets the page below without an edge. */
+  .hero-live__still {
+    position: absolute;
+    inset: 0;
+    mask-image: linear-gradient(to top, transparent, #000 var(--foot));
+  }
+
+  /* The layout's frame is shown at the largest scale at which the part that must fit is inside the hero,
+     centred: --scale is CSS pixels per unit of film, and the poster's box follows from it. This is
+     viewOf() in compositions.ts, in CSS. */
+  .hero-live__poster {
+    --scale: min(100cqw / var(--fit-w), 100cqh / var(--fit-h));
+    position: absolute;
+    left: calc(50cqw + var(--poster-x) * var(--scale));
+    top: calc(50cqh - var(--poster-y) * var(--scale));
+    width: calc(var(--poster-w) * var(--scale));
+    height: calc(var(--poster-h) * var(--scale));
+    max-width: none;
+  }
+
+  /* Without container units the poster is simply fitted into the hero, and the script stays away. */
+  @supports not (width: 1cqw) {
+    .hero-live__poster {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+  }
+
+  .hero-live__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+  }
+
+  /* Once the canvas holds the poster's own picture it takes the poster's place. Both are see-through, so
+     while one fades in and the other out they are added rather than laid over each other: the sum of
+     the two stays the picture, with no dip or doubling. The blend ends with the fade. */
+  .hero-live[data-live] .hero-live__canvas {
+    opacity: 1;
+    animation: hero-canvas-in 240ms linear;
+  }
+
+  .hero-live[data-live] .hero-live__still {
+    visibility: hidden;
+    animation: hero-poster-out 240ms linear;
+  }
+
+  @keyframes hero-canvas-in {
+    from {
+      opacity: 0;
+      mix-blend-mode: plus-lighter;
+    }
+    to {
+      opacity: 1;
+      mix-blend-mode: plus-lighter;
+    }
+  }
+
+  @keyframes hero-poster-out {
+    from {
+      opacity: 1;
+      visibility: visible;
+    }
+    to {
+      opacity: 0;
+      visibility: visible;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-live[data-live] .hero-live__canvas,
+    .hero-live[data-live] .hero-live__still {
+      animation: none;
+    }
+  }
+
+  /* The head is the button; the script lays it over the head. */
+  .hero-live__blow {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+
+  .hero-live__blow:focus-visible {
+    outline-offset: -6px;
+  }
+</style>

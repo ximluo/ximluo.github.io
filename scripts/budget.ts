@@ -5,19 +5,20 @@
 // Sizes are what a visitor transfers: HTML, CSS and JavaScript gzipped (zlib's default level, as static
 // hosts serve them), fonts and pictures as stored, since they are compressed already. 1 KB is 1024 bytes.
 //
-// - Own JavaScript per page, at most 10 KB: inline scripts and every module the page loads, following
-//   imports. Google's analytics script is not counted; the code that loads it is.
+// - Own JavaScript per page, at most 10 KB, and 20 KB on Home, which also runs the live hero: inline
+//   scripts and every module the page loads, following imports. Google's analytics script is not
+//   counted; the code that loads it is.
 // - CSS per page, at most 20 KB: inline style elements and linked stylesheets.
-// - Home's first load, at most 450 KB, for a 1440 px wide screen at 2x and a 390 px wide phone at 3x:
-//   the HTML, its CSS, the preloaded fonts, its own JavaScript, the hero picture and the three row
-//   bands, which are on the first screen at both sizes. Each picture is chosen as a browser does: the
+// - Home's first load, at most 350 KB for a 1440 by 900 px screen at 2x and 200 KB for a 390 by 844 px
+//   phone at 3x: the HTML, its CSS, the preloaded fonts, its own JavaScript, the hero's poster, the three row bands,
+//   which are on the first screen at both sizes, and the pictures its CSS names (the wall grain). Each picture is chosen as a browser does: the
 //   first source (or, for the hero, preload link) whose media query matches, its `sizes` slot width at
 //   that viewport times the pixel ratio, then the smallest srcset candidate at least that wide, or the
 //   widest one.
 // - Pictures per page, at most 2 MB at each of the same two screens: every distinct picture file the
 //   page can fetch, chosen the same way for every <picture> and lone <img>, including those inside
-//   noscript and template elements, the moving clips, and picture files named in data attributes (the
-//   seed sprites). Pictures hidden by CSS at that width count too, so it is an upper bound.
+//   noscript and template elements, the moving clips, picture files named in data attributes and in
+//   the CSS. Pictures hidden by CSS at that width count too, so it is an upper bound.
 // - No single picture file over 700 KB.
 //
 // Prints every measurement, and a failing exit code when anything is over its budget.
@@ -41,13 +42,14 @@ const MB = 1024 * KB
 const BUDGET = {
   script: 10 * KB,
   style: 20 * KB,
-  homeFirstLoad: 450 * KB,
   pagePictures: 2 * MB,
   picture: 700 * KB,
 }
+/* Home alone runs the live hero, a renderer and a simulation, so it alone is allowed more JavaScript. */
+const SCRIPT_ALLOWANCE: Record<string, number> = { "index.html": 20 * KB }
 const SCREENS = [
-  { name: "1440 px at 2x", width: 1440, density: 2 },
-  { name: "390 px at 3x", width: 390, density: 3 },
+  { name: "1440 px at 2x", width: 1440, height: 900, density: 2, homeFirstLoad: 350 * KB },
+  { name: "390 px at 3x", width: 390, height: 844, density: 3, homeFirstLoad: 200 * KB },
 ]
 const PICTURE = /\.(avif|webp|jpe?g|png|gif|svg)$/i
 const SCRIPT_TYPES = new Set(["", "module", "text/javascript"])
@@ -150,7 +152,19 @@ function slotWidth(sizes: string, width: number): number {
 
 interface Screen {
   width: number
+  height: number
   density: number
+}
+
+/** Whether a media query matches a screen. The hero's layouts also ask for the viewport's shape. */
+function matchesScreen(query: string | undefined, { width, height }: Screen): boolean {
+  if (!query) return true
+  return query.split(/\s+and\s+/).every((feature) => {
+    const shape = /^\((min|max)-aspect-ratio:\s*(\d+)\s*\/\s*(\d+)\)$/.exec(feature.trim())
+    if (!shape) return matchesWidth(feature, width)
+    const ratio = Number(shape[2]) / Number(shape[3])
+    return shape[1] === "min" ? width / height >= ratio : width / height <= ratio
+  })
 }
 
 /** The candidate a browser takes from a srcset for a slot: the smallest at least slot x density wide,
@@ -174,7 +188,7 @@ function pickCandidate(srcset: string, sizes: string, { width, density }: Screen
 function picturePick(elements: Tag[], screen: Screen): string {
   const chosen =
     elements.find(
-      (tag) => tag.name === "source" && matchesWidth(tag.attributes.get("media"), screen.width),
+      (tag) => tag.name === "source" && matchesScreen(tag.attributes.get("media"), screen),
     ) ?? elements.find((tag) => tag.name === "img")
   const srcset = chosen?.attributes.get("srcset") ?? chosen?.attributes.get("src")
   if (!chosen || !srcset) throw new Error("budget.ts found a picture with nothing to show")
@@ -188,7 +202,7 @@ function heroPick(html: string, screen: Screen): string {
       tag.name === "link" &&
       tag.attributes.get("rel") === "preload" &&
       tag.attributes.get("as") === "image" &&
-      matchesWidth(tag.attributes.get("media"), screen.width),
+      matchesScreen(tag.attributes.get("media"), screen),
   )
   const srcset = preload?.attributes.get("imagesrcset")
   if (!preload || !srcset)
@@ -203,7 +217,10 @@ const pictures = (html: string): Tag[][] =>
 /** Every distinct picture file a page can fetch at a screen: what each <picture> and each lone <img>
     shows, and the picture files its data attributes name. */
 function pagePictures(html: string, screen: Screen): Set<string> {
-  const files = new Set(pictures(html).map((elements) => picturePick(elements, screen)))
+  const files = new Set([
+    ...pictures(html).map((elements) => picturePick(elements, screen)),
+    ...cssPictures(html),
+  ])
   const outside = html.replace(/<picture\b[\s\S]*?<\/picture>/gi, "")
   for (const tag of tags(outside)) {
     const src = tag.attributes.get("srcset") ?? tag.attributes.get("src")
@@ -215,6 +232,17 @@ function pagePictures(html: string, screen: Screen): Set<string> {
           if (PICTURE.test(url)) files.add(distPath(url))
   }
   return files
+}
+
+/** Pictures the page's CSS names, inline or linked, such as the wall grain. */
+function cssPictures(html: string): Set<string> {
+  const linked = tags(html)
+    .filter((tag) => tag.name === "link" && tag.attributes.get("rel") === "stylesheet")
+    .map((tag) => readDist(distPath(tag.attributes.get("href") ?? "")))
+  const urls = [...inlineStyles(html), ...linked].flatMap((css) =>
+    [...css.matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(([, url = ""]) => url),
+  )
+  return new Set(urls.filter((url) => PICTURE.test(url)).map((url) => distPath(url)))
 }
 
 /** Fonts the page preloads or names in its inline @font-face rules. */
@@ -255,13 +283,13 @@ const pageRows = pages.map((file) => {
   return [
     file,
     kb(script),
-    verdict(script, BUDGET.script, `${file} JavaScript`),
+    verdict(script, SCRIPT_ALLOWANCE[file] ?? BUDGET.script, `${file} JavaScript`),
     kb(style),
     verdict(style, BUDGET.style, `${file} CSS`),
   ]
 })
 console.log(
-  `Per page (JavaScript at most ${kb(BUDGET.script)}, CSS at most ${kb(BUDGET.style)}, gzipped)\n`,
+  `Per page (JavaScript at most ${kb(BUDGET.script)}, on Home ${kb(SCRIPT_ALLOWANCE["index.html"] ?? 0)}; CSS at most ${kb(BUDGET.style)}; gzipped)\n`,
 )
 console.log(table([["page", "own JS", "", "CSS", ""], ...pageRows]) + "\n")
 
@@ -277,7 +305,8 @@ const homeRows = SCREENS.map((screen) => {
   const { modules } = scriptBytes(home)
   const hero = heroPick(home, screen)
   const bandBytes = sum(new Set(bands.map((elements) => picturePick(elements, screen))))
-  const total = html + linked + fonts + modules + fileSize(hero) + bandBytes
+  const cssBytes = sum(cssPictures(home))
+  const total = html + linked + fonts + modules + fileSize(hero) + bandBytes + cssBytes
   return [
     screen.name,
     kb(html),
@@ -286,16 +315,28 @@ const homeRows = SCREENS.map((screen) => {
     kb(modules),
     `${kb(fileSize(hero))} (${path.basename(hero)})`,
     kb(bandBytes),
+    kb(cssBytes),
     kb(total),
-    verdict(total, BUDGET.homeFirstLoad, `Home first load on ${screen.name}`),
+    kb(screen.homeFirstLoad),
+    verdict(total, screen.homeFirstLoad, `Home first load on ${screen.name}`),
   ]
 })
-console.log(
-  `Home first load (at most ${kb(BUDGET.homeFirstLoad)}; inline CSS and scripts are in the HTML)\n`,
-)
+console.log("Home first load (inline CSS and scripts are in the HTML)\n")
 console.log(
   table([
-    ["screen", "HTML", "linked CSS", "fonts", "modules", "hero picture", "bands", "total", ""],
+    [
+      "screen",
+      "HTML",
+      "linked CSS",
+      "fonts",
+      "modules",
+      "hero poster",
+      "bands",
+      "CSS pictures",
+      "total",
+      "at most",
+      "",
+    ],
     ...homeRows,
   ]) + "\n",
 )

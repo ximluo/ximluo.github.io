@@ -1,10 +1,11 @@
 # ximingluo.com
 
-Ximing Luo's portfolio: a dandelion hero on Home, a Work page of engraved prints that turn to colour on
-hover, a page per project, About and Art. It is a static site built with [Astro](https://astro.build),
+Ximing Luo's portfolio: a live dandelion on Home whose shadow spells the name, a Work page of engraved
+prints that turn to colour on hover, a page per project, About and Art. It is a static site built with [Astro](https://astro.build),
 TypeScript in strict mode and hand-written CSS. Every page is plain HTML that reads with JavaScript off; a
-few small scripts add the hero's motion, the Work index, the moving pictures, copying the email address,
-prefetching and analytics, and page transitions are CSS. Live at [ximingluo.com](https://ximingluo.com).
+hand-written WebGL2 renderer draws the hero, and a few small scripts add the Work index, the moving
+pictures, Art's large view, the project pages' Back, copying the email address, prefetching and analytics,
+and page transitions are CSS. Live at [ximingluo.com](https://ximingluo.com).
 
 ## Running it
 
@@ -24,7 +25,8 @@ Node 22.23.4 or later (the `engines` field in `package.json`). CI builds on Node
 | `npm run links`   | Checks every internal link, picture, fragment and redirect in `dist/`, offline  |
 | `npm run verify`  | Lint, format check, check, build, budget and links, in that order; CI runs this |
 | `npm run engrave` | Renders the black and white engravings (see Pictures below)                     |
-| `npm run grade`   | Grades a hero render to the mockup's colour (see Pictures below)                |
+| `npm run posters` | Captures the hero's posters from its own renderer (see Pictures below)          |
+| `npm run grain`   | Renders the wall's plaster grain (see Pictures below)                           |
 
 Run `npm run verify` before pushing. It stops at the first step that fails.
 
@@ -38,24 +40,27 @@ src/
   pages/        One file per route: index, work, about, art, explorations, 404, and [project].astro, which
                 builds a page for each entry in projects.ts
   layouts/      Base.astro (head, header, footer, the shared script) and Project.astro (the project column)
-  components/   Hero, HomeRow, Print, WorkIndex, Figure, Facts, Header, Footer, Next and the rest. Media.astro
+  components/   HeroLive, HomeRow, Print, WorkIndex, Figure, Facts, Header, Footer, Next and the rest. Media.astro
                 writes every <picture>: AVIF and WebP at several widths, with fixed dimensions, and a
                 moving picture as its still with the clip held back
-  lib/          Build-time helpers: pictures.ts (srcsets through astro:assets), hero.ts (the hero renders
-                and head geometry), seeds.ts (seed sprites), paths.ts, youtube.ts
+  lib/          Build-time helpers: pictures.ts (srcsets through astro:assets), hero-live.ts (the hero's
+                posters and the numbers that place them), paths.ts, youtube.ts
   scripts/      Browser modules, each loaded only by the page that uses it:
                   site.ts        every page: copy-email.ts, prefetch.ts, analytics.ts
-                  hero.ts        Home: the blow, loading the blown render
-                  seeds.ts       Home: the loose seeds and their animation loop
+                  hero/          Home: the live hero (see Home hero below)
                   work.ts        Work: colour pictures fetched when idle, the iPad index cycle
+                  art.ts         Art: a piece opened large over the wall
+                  back.ts        project pages: Back returns in history when it can
                   motion.ts      pages with a moving picture: lays each clip over its still
                   video.ts       Explorations: swaps a video poster for the player when pressed
                   page.ts        shared: run after load when idle, reduced motion
   styles/       tokens.css (colours, type, spacing, timings), base.css, transitions.css
-  assets/       Source pictures, optimised at build time. Engravings and graded hero renders are
+  assets/       Source pictures, optimised at build time. Engravings and the hero's posters are
                 committed, so the build does not make them
 scripts/        Build tools, run with plain `node` (Node strips the TypeScript types): engrave.ts and
-                engrave.config.ts, grade.ts, budget.ts, check-links.ts, dist.ts (shared by the last two)
+                engrave.config.ts, grain.ts, hero-posters.ts, glsl.ts (a Vite plugin that strips the
+                comments from the hero's shaders), budget.ts, check-links.ts, dist.ts (shared by the last
+                two); and hero-glyphs.py, which cuts the name's outlines from the font
 public/         Served as they are: CNAME, icons, the web manifest, robots.txt, og.jpg, echoes.pdf
 ```
 
@@ -65,15 +70,20 @@ public/         Served as they are: CNAME, icons, the web manifest, robots.txt, 
 
 Each behaviour is an addition to a page that already works without it.
 
-- **Home hero.** The name render loads with the page. The blown render sits in a `<template>` element
-  and the seed sprites in a data attribute; `hero.ts` fetches them only after the page has loaded and is
-  idle. A mouse moving through the hero pushes the loose seeds and shakes a few off the head. The head is
-  a button ("Blow the dandelion"): a click, tap or Enter blows it bare and it grows back in about 5.5
-  seconds. `seeds.ts` runs one `requestAnimationFrame` loop that changes only `transform` and `opacity`,
-  and stops when no seed is in the air, when the hero is scrolled away and when the tab is hidden. A blow
-  that is scrolled away or hidden ends at once: its seeds leave the air and the head is whole again. With
-  reduced motion nothing moves by itself, the button only fades to the blown render and back, and only
-  the blown render is fetched; the sprites follow if motion is allowed again.
+- **Home hero.** A dandelion clock drawn live with WebGL2, in `src/scripts/hero/`. The name is not drawn:
+  it is the clock's shadow. `stipple.ts` sets "Ximing Luo" from the font's own outlines (`glyphs.ts`) and
+  stipples it into dots; `solve.ts` grows a seed for each dot with a small bead placed on the line from the
+  dot toward the sun, and fills out the rest of the clock. `simulation.ts` gives every seed a body moved by
+  one field of air (`wind.ts`): a breeze and gusts, the pointer, the page being scrolled, and a breath.
+  `renderer.ts` and `shaders/` draw the seeds and project each one along the sun onto the wall, so a seed
+  that moves takes its shadow with it. The canvas is transparent: the wall is the page's own. There are
+  three layouts (`compositions.ts`): wide, tablet portrait with the name on one line, and phone with the
+  name on two. The head is a button ("Blow the dandelion"): a click, tap or Enter blows it bare, and it
+  grows back with the name rewritten left to right. The page loads a still poster of the same frame
+  (`HeroLive.astro`), which is the largest paint and all there is without JavaScript or WebGL2; the
+  canvas takes its place once it has drawn. Nothing is drawn while the hero is off screen or the tab is
+  hidden, quality steps down if frames run long, and a lost context falls back to the poster. With
+  reduced motion the frame is still and a blow is a fade out and back.
 - **Work.** The colour pictures are written inside `<noscript>`, so without JavaScript the browser shows
   them as before. With JavaScript, `work.ts` puts them in the page once it is idle on a screen that can
   hover (or sooner, at the first pointer movement there), so they are ready before anyone hovers. A touch
@@ -81,15 +91,27 @@ Each behaviour is an addition to a page that already works without it.
   picture in `work.ts` (Relight) stays an engraving and fetches nothing. Between 600 and 1023 px the
   index moves to the next line every 3 seconds, and pauses off screen, in a hidden tab, under reduced
   motion and while a line has the pointer or focus.
-- **Moving pictures.** A clip (an animated AVIF, on the Biome Simulator page) opens as its still, a WebP
-  of its first frame. Once the page has loaded, `motion.ts` fetches each clip as its picture comes within
+- **Moving pictures.** A clip (an animated AVIF, on the Biome Simulator and PetSteps pages and Painterly
+  on Explorations) opens as its still, a WebP of its first frame. Once the page has loaded, `motion.ts` fetches each clip as its picture comes within
   half a screen and lays it over the still when its first frame is decoded. Under reduced motion the
   still stays. Without JavaScript the clip is read from a `<noscript>` over the still.
 - **Page transitions.** Cross-document view transitions, declared in `transitions.css`: a 160 ms
   crossfade, the header name and nav held in place (the name slides between the 72 px and 40 px
   margins), the section underline sliding to its new item, and a Work picture growing into its project's
   hero. Each project picture carries `view-transition-name: project-<id>`; on Work an index line's
-  picture only carries it while it shows. Reduced motion turns transitions off.
+  picture only carries it while it shows. Only the picture arrived at is drawn while it travels, so the
+  engraving and the colour hero never show at once, and a small script in the head of every page takes
+  the name off any other project picture as the page changes, so nothing fades over the moving one.
+  Reduced motion turns transitions off.
+- **Art.** With JavaScript each piece is a button. Pressed, it grows from where it hangs into a dialog
+  over the same wall (a same-document view transition, or a fade where there is none or motion is
+  reduced), with its title and medium; a click anywhere, Close or Esc hangs it back and returns focus.
+  The dialog shows the file the wall already loaded, then the file the piece's srcset offers at the
+  large size (on most screens its whole source) once that is decoded. Without JavaScript the pieces
+  simply hang.
+- **Back.** A project page opens with Back, a link to Work. Coming from another page of this site in
+  the same tab, it goes back in history instead, so the visitor returns where they were and the
+  transition plays in reverse.
 - **Prefetch.** Speculation rules prefetch same-origin pages on a moderate signal (a short hover).
   Browsers without them get a `<link rel="prefetch">` on the first hover, focus or touch of a link.
   Nothing is prefetched with Save-Data on, and never external links or `mailto:`.
@@ -130,15 +152,17 @@ are served as they are, with a WebP of their first frame as the still.
   the same input gives the same bytes). Each output's size and tone are in `scripts/engrave.config.ts`,
   and a `crop`, a rectangle of the source in its pixels, when a print shows only part of its picture.
   `npm run engrave -- <text>` renders only the entries whose id contains the text.
-- **Hero grade.** The hero renders come from a Blender scene that is not in this repository.
-  `npm run grade -- <wide|tablet|phone> <raw render> src/assets/hero/<layout>-<state>.jpg` gives a raw
-  render the mockup's colour grade and reports whether its edges match the page background of that
-  layout; it fails if they are more than 2 levels apart. There are three layouts (wide 3200 x 2000,
-  tablet 1668 x 2223, phone 780 x 1688) and two states (`name`, `blown`).
-- **Hero geometry and seeds.** `src/assets/hero/geometry.json` gives the head's centre and radius in each
-  render, which place the button and the seeds. `src/assets/seeds/` holds the twelve loose seed sprites and
-  `seeds.json` their sizes, pivots and scale. Both come from the same Blender scene; regenerate them
-  whenever the hero is re-rendered.
+- **Hero posters.** `npm run posters` bundles the hero's lab tools (`src/scripts/hero/lab.ts`) into a page of
+  its own, opens it in headless Chrome, captures each layout's rest frame from the renderer and writes it
+  to `src/assets/hero-live/` as AVIF at the widths in `compositions.ts` and once as WebP. The posters are
+  transparent wherever the wall is bare, so they do not depend on the wall colour; run it again when the
+  scene, the lettering or the look changes. `npm run posters -- --serve` only serves the lab page, whose
+  `heroLab.measure` and `heroLab.trace` time the hero and check a seed's shadow. The outlines of the name
+  in `src/scripts/hero/glyphs.ts` come from the site's own Imbue file by `python3 scripts/hero-glyphs.py`.
+- **Wall grain.** `npm run grain` renders `src/assets/grain.png`, a 192 px tile of translucent light and
+  dark specks: the relief of a fine plaster lit from the upper right, like the wall in the hero. It lies
+  over the wall colour on every page as `--grain` (`src/styles/tokens.css`), works on all three wall
+  colours without a blend mode, and the same seed gives the same bytes.
 
 ## Performance budgets
 
@@ -146,21 +170,24 @@ are served as they are, with a WebP of their first frame as the still.
 
 | What                                        | Budget             |
 | ------------------------------------------- | ------------------ |
-| Own JavaScript per page, gzipped            | 10 KB              |
+| Own JavaScript per page, gzipped            | 10 KB; Home 20 KB  |
 | CSS per page, gzipped                       | 20 KB              |
-| Home first load, 1440 px wide at 2x         | 450 KB transferred |
-| Home first load, 390 px wide at 3x          | 450 KB transferred |
+| Home first load, 1440 by 900 px at 2x       | 350 KB transferred |
+| Home first load, 390 by 844 px at 3x        | 200 KB transferred |
 | Pictures per page, at each of those screens | 2 MB               |
 | Any single picture file                     | 700 KB             |
 
 Own JavaScript counts inline scripts and every module a page loads, following its imports; Google's
-analytics script is not counted, the code that loads it is. Home's first load is the gzipped HTML (CSS is
-inline), the preloaded fonts, the page's modules, the hero picture and the three row bands, which are on
-the first screen at both sizes. Each picture is the file the browser picks: the first source (for the
-hero, preload link) whose media query matches the width, its `sizes` slot width times the pixel ratio,
+analytics script is not counted, the code that loads it is. Home is allowed more because it alone runs
+the live hero. Home's first load is the gzipped HTML (CSS is inline), the preloaded fonts, the page's
+modules, the hero's poster, the three row bands, which are on
+the first screen at both sizes, and the pictures the CSS names (the wall grain). Each picture is the file the browser picks: the first source (for the
+hero, preload link) whose media query matches the screen, its `sizes` slot width times the pixel ratio,
 then the smallest candidate at least that wide, or the widest. A page's pictures are every distinct file
 it can fetch at that screen, picked the same way: every `<picture>` and lone `<img>`, those inside
-`<noscript>` and `<template>` included, the moving clips and the seed sprites. Pictures that CSS hides at
+`<noscript>` and `<template>` included, the moving clips and the pictures its CSS names.
+Art's large view, which fetches a larger file of a piece's srcset only once it is opened, is held to the
+per-file cap alone. Pictures that CSS hides at
 that width count too, so the figure is an upper bound. The script prints every measurement, so a change
 in size shows up even when it stays within budget. The targets behind these numbers are Lighthouse 95 or
 more on a throttled phone, accessibility 100 and no layout shift.

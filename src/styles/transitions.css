@@ -21,11 +21,12 @@
   height: 100%;
 }
 
-/* A project's picture on Work grows into the hero of its page, and Back shrinks it again. The engraving
-   and the colour hero crossfade, and differing shapes are cropped rather than stretched. */
-::view-transition-group(*.project),
-::view-transition-old(*.project),
-::view-transition-new(*.project) {
+/* A project's picture on Work grows into the hero of its page, and Back shrinks it again. The two are
+   different pictures, often cropped differently, so a crossfade would show both at once. Only the picture
+   arrived at is drawn: at full strength from the first frame, it travels from where the other one was,
+   and a change of shape is cropped rather than stretched. A picture with no partner on the other page
+   only fades, with the page. */
+::view-transition-group(*.project) {
   animation-duration: var(--morph);
 }
 
@@ -33,10 +34,21 @@
 ::view-transition-new(*.project) {
   height: 100%;
   object-fit: cover;
+  overflow: clip;
 }
 
-/* A picture with no partner on the other page only fades, as fast as the page. */
-::view-transition-old(*.project):only-child,
+::view-transition-old(*.project) {
+  visibility: hidden;
+}
+
+::view-transition-new(*.project) {
+  animation-duration: 0s;
+}
+
+::view-transition-old(*.project):only-child {
+  visibility: visible;
+}
+
 ::view-transition-new(*.project):only-child {
   animation-duration: var(--page-fade);
 }

@@ -16,11 +16,12 @@ const slotWidths = [238, 320, 416, 480, 640, 832]
 const slotSizes =
   "(max-width: 1023px) calc((100vw - 100px) * 238 / 734), (max-width: 1439px) calc((100vw - 168px) * 416 / 1272), 416px"
 const panelWidths = [326, 480, 652, 978]
-const panelSizes = "calc(100vw - 64px)"
+const panelSizes = "calc(100vw - 40px)"
 ---
 
-{/* Desktop and tablet: one line per project, with a print slot on the right that shows the hovered or
-     focused line. Desktop rests on the first engraving and shows colour; tablet shows engravings. */}
+{/* Desktop and tablet: a contents page, one line per project, with a print slot on the right that shows
+     the hovered or focused line. Desktop rests on the first engraving and shows colour; tablet shows
+     engravings. */}
 <div class="index" data-index>
   <ul class="index__lines">
     {items.map(({ id, title, line, ink, color }, position) => (
@@ -29,6 +30,7 @@ const panelSizes = "calc(100vw - 64px)"
           <a class="line__title" href={`/${id}`} data-project={title} data-region="work_index">
             {title}
           </a>
+          <span class="line__leader" aria-hidden="true"></span>
           <p class="line__text">
             <LineText line={line} />
           </p>
@@ -95,21 +97,21 @@ const panelSizes = "calc(100vw - 64px)"
     align-items: start;
   }
 
-  .index__lines {
-    border-bottom: 1px solid var(--rule-index);
-  }
-
-  .line {
-    border-top: 1px solid var(--rule-index);
-  }
-
+  /* A line is the title, a dotted leader and the phrase at the right end, on one baseline. The phrase
+     takes the room left after the title and wraps, right-aligned, when it cannot fit; its padding keeps
+     the leader at least --leader-min long. */
   .line__row {
+    --leader-min: 32px;
+    --leader-gap: 12px;
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 300fr) minmax(0, 556fr);
-    align-items: center;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--leader-gap);
+    align-items: baseline;
+    align-content: center;
     min-height: 55px;
     padding-block: 10px;
+    anchor-scope: --title, --phrase;
   }
 
   .line__title {
@@ -117,7 +119,7 @@ const panelSizes = "calc(100vw - 64px)"
     font-weight: 300;
     font-size: var(--display-4);
     line-height: var(--display-4-line);
-    transition: color var(--fade) var(--ease-out);
+    anchor-name: --title;
   }
 
   .line__title::after {
@@ -136,9 +138,71 @@ const panelSizes = "calc(100vw - 64px)"
   }
 
   .line__text {
+    padding-left: calc(var(--leader-min) + var(--leader-gap));
     font-size: var(--text-3);
     line-height: var(--text-3-line);
-    color: var(--ink-65);
+    text-align: right;
+  }
+
+  /* An empty box where the phrase's first line begins, sitting on its baseline: the leader ends here,
+     however the phrase wraps. */
+  .line__text::before {
+    content: "";
+    display: inline-block;
+    anchor-name: --phrase;
+  }
+
+  /* The leader runs from the title to the phrase's first line, on their baseline. Its dots are round,
+     a whole number of them, ending at the phrase; under the pointer, focus or (on tablet) the current
+     line they give way to a solid rule. The two layers crossfade. Browsers without anchor positioning
+     show no leader. */
+  .line__leader {
+    --pitch: 8px;
+    --dot: 2px;
+    position: absolute;
+    left: calc(anchor(--title right) + var(--leader-gap));
+    right: calc(anchor(--phrase left) + var(--leader-gap));
+    bottom: anchor(--phrase bottom);
+    height: var(--dot);
+    pointer-events: none;
+  }
+
+  .line__leader::before,
+  .line__leader::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: round(down, 100%, var(--pitch));
+    transition: opacity var(--fade) var(--ease-out);
+  }
+
+  .line__leader::before {
+    height: var(--dot);
+    background: radial-gradient(circle, var(--ink) 0.8px, transparent 1.1px) 0 0 / var(--pitch)
+      var(--dot) repeat-x;
+  }
+
+  .line__leader::after {
+    bottom: calc((var(--dot) - 1px) / 2);
+    height: 1px;
+    padding-inline: calc((var(--pitch) - var(--dot)) / 2);
+    background: var(--ink) content-box;
+    opacity: 0;
+  }
+
+  @supports not (anchor-name: --title) {
+    .line__leader {
+      display: none;
+    }
+  }
+
+  .line:focus-within .line__leader::before {
+    opacity: 0;
+  }
+
+  .line:focus-within .line__leader::after {
+    opacity: 1;
   }
 
   .index__slot,
@@ -178,10 +242,6 @@ const panelSizes = "calc(100vw - 64px)"
     view-transition-name: var(--transition-name);
   }
 
-  .index:has(.line:focus-within) .line:not(:focus-within) .line__title {
-    color: var(--ink-62);
-  }
-
   @media (hover: hover) {
     .line:hover .line__picture {
       z-index: 2;
@@ -189,8 +249,12 @@ const panelSizes = "calc(100vw - 64px)"
       view-transition-name: var(--transition-name);
     }
 
-    .index:has(.line:hover) .line:not(:hover) .line__title {
-      color: var(--ink-62);
+    .line:hover .line__leader::before {
+      opacity: 0;
+    }
+
+    .line:hover .line__leader::after {
+      opacity: 1;
     }
   }
 
@@ -207,17 +271,17 @@ const panelSizes = "calc(100vw - 64px)"
     }
 
     .line__row {
-      grid-template-columns: minmax(0, 190fr) minmax(0, 306fr);
+      --leader-gap: 10px;
       min-height: 51px;
       padding-block: 10.3px;
     }
 
-    .line__title {
-      color: var(--ink-62);
+    .line[data-current] .line__leader::before {
+      opacity: 0;
     }
 
-    .line[data-current] .line__title {
-      color: var(--ink);
+    .line[data-current] .line__leader::after {
+      opacity: 1;
     }
 
     /* The current line shows its engraving in the slot. src/scripts/work.ts moves it to the next line
@@ -240,16 +304,6 @@ const panelSizes = "calc(100vw - 64px)"
     .line__ink {
       display: block;
     }
-
-    .index:has(.line:focus-within) .line:focus-within .line__title {
-      color: var(--ink);
-    }
-  }
-
-  @media (min-width: 600px) and (max-width: 1023px) and (hover: hover) {
-    .index:has(.line:hover) .line:hover .line__title {
-      color: var(--ink);
-    }
   }
 
   /* Phone: a disclosure per line; the sign is drawn with CSS so screen readers hear only the state. */
@@ -260,20 +314,11 @@ const panelSizes = "calc(100vw - 64px)"
 
     .accordion {
       display: block;
-      border-bottom: 1px solid var(--rule-index);
+      border-bottom: 1px solid var(--ink);
     }
 
     .accordion__item {
-      border-top: 1px solid var(--rule-index);
-    }
-
-    .accordion__details[open] {
-      padding-inline: 12px;
-      background: var(--panel);
-    }
-
-    .accordion__details[open] .accordion__summary {
-      padding-right: 14px;
+      border-top: 1px solid var(--ink);
     }
 
     .accordion__summary {
@@ -296,7 +341,6 @@ const panelSizes = "calc(100vw - 64px)"
       right: 0;
       font-size: var(--text-1);
       line-height: var(--text-1-line);
-      color: var(--ink-70);
     }
 
     .accordion__details[open] .accordion__summary::after {
@@ -317,7 +361,6 @@ const panelSizes = "calc(100vw - 64px)"
       margin-top: 2px;
       font-size: var(--text-3);
       line-height: var(--text-3-line);
-      color: var(--ink-65);
     }
 
     .accordion__summary:focus-visible {
@@ -338,7 +381,8 @@ const panelSizes = "calc(100vw - 64px)"
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .line__title,
+    .line__leader::before,
+    .line__leader::after,
     .line__picture,
     .line[data-current] .line__picture {
       transition: none;

@@ -13,6 +13,8 @@ import biomeMeadow from "../assets/projects/biome-simulator/meadow.png"
 import biomeMeadowMotion from "../assets/projects/biome-simulator/meadow.avif"
 import adobeMax from "../assets/projects/petsteps/adobe-max.png"
 import adobeFeature from "../assets/projects/petsteps/adobe-feature.jpg"
+import petstepsOutfits from "../assets/projects/petsteps/outfits.png"
+import petstepsOutfitsMotion from "../assets/projects/petsteps/outfits.avif"
 import daylight from "../assets/projects/relight/daylight.png"
 import moonlight from "../assets/projects/relight/moonlight.png"
 import rewind from "../assets/work/rewind.jpg"
@@ -52,7 +54,7 @@ export const projects: readonly Project[] = [
     lead: "A terrain that erodes under rain and snowmelt while four flower species compete for it through a full year of seasons. Everything is simulated and drawn on the GPU in a browser tab, with no 3D assets.",
     stack: ["WebGPU", "TypeScript", "WGSL"],
     links: [
-      { label: "Live demo", href: "https://webgpu-eco.github.io/webgpu-biome-sim/", accent: true },
+      { label: "Live demo", href: "https://webgpu-eco.github.io/webgpu-biome-sim/" },
       codeOnGitHub("https://github.com/webgpu-eco/webgpu-biome-sim"),
     ],
     hero: {
@@ -161,6 +163,15 @@ export const projects: readonly Project[] = [
       ],
     },
     figures: [
+      {
+        pictures: [
+          {
+            image: petstepsOutfits,
+            motion: petstepsOutfitsMotion,
+            alt: "An iOS app that turns your daily steps into caring for a virtual pet.",
+          },
+        ],
+      },
       {
         pictures: [
           {
@@ -399,7 +410,7 @@ export const projects: readonly Project[] = [
     lead: "An interactive origami pond in Three.js and GLSL. Every model is a crease pattern folded in code, and the flowers unfold as the camera comes close.",
     stack: ["Three.js", "GLSL"],
     links: [
-      { label: "Live demo", href: "https://ximingluo.com/final-project/", accent: true },
+      { label: "Live demo", href: "https://ximingluo.com/final-project/" },
       codeOnGitHub("https://github.com/ximluo/final-project"),
     ],
     hero: {

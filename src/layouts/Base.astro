@@ -3,7 +3,7 @@ import { Font } from "astro:assets"
 import Footer from "../components/Footer.astro"
 import Header from "../components/Header.astro"
 import { site, type Section } from "../content/site"
-import { heroAlt } from "../lib/hero"
+import { heroAlt } from "../lib/hero-live"
 import { pagePath } from "../lib/paths"
 import "../styles/tokens.css"
 import "../styles/base.css"
@@ -59,6 +59,29 @@ const image = new URL("/og.jpg", Astro.site).href
     <link rel="sitemap" href="/sitemap-index.xml" />
     <Font cssVariable="--font-imbue" preload />
     <Font cssVariable="--font-piazzolla" preload />
+    {/* A page change morphs only the project picture the two pages share (src/styles/transitions.css).
+         Any other named picture would be drawn over the moving one as it fades, so it loses its name
+         and fades with its page. Inline in the head, so it is listening before the first render. */}
+    <script is:inline>
+      {
+        const shareOnly = (url) => {
+          const shared = [url, location.href].map(
+            (page) => "project-" + new URL(page).pathname.slice(1),
+          )
+          for (const picture of document.querySelectorAll("[style*='view-transition-name']"))
+            if (!shared.includes(picture.style.viewTransitionName))
+              picture.style.viewTransitionName = "none"
+        }
+        addEventListener("pageswap", (event) => {
+          const to = event.activation?.entry?.url
+          if (event.viewTransition && to) shareOnly(to)
+        })
+        addEventListener("pagereveal", (event) => {
+          const from = window.navigation?.activation?.from?.url
+          if (event.viewTransition && from) shareOnly(from)
+        })
+      }
+    </script>
     <slot name="head" />
   </head>
   <body>
@@ -66,7 +89,7 @@ const image = new URL("/og.jpg", Astro.site).href
     <main>
       <slot />
     </main>
-    <Footer />
+    <Footer align={header.align} />
     <script src="../scripts/site.ts"></script>
   </body>
 </html>

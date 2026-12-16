@@ -20,7 +20,7 @@ body {
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--wall);
+  background: var(--grain) var(--wall);
   color: var(--ink);
   font-family: var(--text);
   font-size: var(--text-2);
@@ -65,15 +65,17 @@ h3 {
   outline-offset: 3px;
 }
 
+/* Selected text is printed in reverse, so the browser's blue never appears. */
+::selection {
+  background: var(--ink);
+  color: var(--wall);
+}
+
 /* The underline the frames draw under links: 1px, clear of the descenders. */
 .underline {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
-}
-
-.accent {
-  color: var(--cobalt);
 }
 
 .visually-hidden {
@@ -95,11 +97,11 @@ h3 {
   margin-inline: auto;
 }
 
-/* The small grey label above a group: "How it works", "References", "Next". */
+/* The small label above display type: "How it works" over its terms, "Next" over the next title. It is
+   set small in the text face, so the display type under it reads first. */
 .label {
   font-family: var(--text);
   font-weight: 400;
   font-size: var(--text-3);
   line-height: var(--text-3-line);
-  color: var(--ink-60);
 }

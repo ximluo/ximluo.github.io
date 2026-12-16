@@ -44,11 +44,7 @@ export const prints: readonly WorkItem[] = [
     title: "WebGPU Biome Simulator",
     line: {
       text: "A flower ecosystem simulated live on the GPU.",
-      link: {
-        label: "Live demo",
-        href: "https://webgpu-eco.github.io/webgpu-biome-sim/",
-        accent: true,
-      },
+      link: { label: "Live demo", href: "https://webgpu-eco.github.io/webgpu-biome-sim/" },
     },
     ink: biomeInk,
     color: biome,
@@ -117,7 +113,7 @@ export const index: readonly IndexItem[] = [
     title: "Paperworld",
     line: {
       text: "Origami that folds itself from crease patterns,",
-      link: { label: "live demo", href: "https://ximingluo.com/final-project/", accent: true },
+      link: { label: "live demo", href: "https://ximingluo.com/final-project/" },
     },
     ink: paperworldInk,
     color: paperworld,

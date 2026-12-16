@@ -30,7 +30,7 @@ const { id, title, award, lead, stack, links, hero, rows, figures, references, c
   ))}
   {references.length > 0 && (
     <section class="references">
-      <h2 class="label">References</h2>
+      <h2 class="references__title">References</h2>
       <ul class="references__list">
         {references.map((reference) => (
           <li>{reference}</li>
@@ -42,20 +42,30 @@ const { id, title, award, lead, stack, links, hero, rows, figures, references, c
 </Project>
 
 <style>
+  /* In one ink, the heading is set in the display face so it stands apart from the list, which is the
+     same size as a label. A long reference hangs its later lines, as a bibliography does. */
+  .references__title {
+    font-size: var(--display-4);
+    line-height: var(--display-4-line);
+  }
+
   .references__list {
     max-width: 720px;
     display: grid;
     gap: 3px;
-    margin-top: 5px;
+    margin-top: 6px;
     font-size: var(--text-3);
     line-height: var(--text-3-line);
-    color: var(--ink-70);
+  }
+
+  .references__list li {
+    padding-left: 1em;
+    text-indent: -1em;
   }
 
   .credits {
     font-size: var(--text-3);
     line-height: var(--text-3-line);
-    color: var(--ink-60);
   }
 
   @media (max-width: 1023px) {

@@ -50,8 +50,9 @@ const { label, href, band } = Astro.props
   /* --band-rest is the band's strength at rest, as in the frame; --band-hover its strength on the
      hovered row, and --arrow-shift how far that row's arrow moves. All three are set on .rows in
      src/pages/index.astro. */
-  .row {
-    border-top: 1px solid var(--rule);
+  /* No rule is drawn between rows: the bands are parted by a strip of bare wall. */
+  .row + .row {
+    margin-top: 10px;
   }
 
   .row__link {
@@ -63,27 +64,23 @@ const { label, href, band } = Astro.props
     padding-right: 12px;
   }
 
+  /* The band fades into the wall at both ends through a mask rather than a wall-coloured veil, so the
+     wall's grain carries on through it. */
   .row__band {
     position: absolute;
     inset: 0 0 0 auto;
     width: calc(829 / 1296 * 100%);
     opacity: var(--band-rest);
-    transition: opacity var(--fade) var(--ease-out);
-  }
-
-  .row__band::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
+    mask-image: linear-gradient(
       to right,
-      var(--wall),
-      color-mix(in srgb, var(--wall) 35%, transparent) 28%,
-      color-mix(in srgb, var(--wall) 6%, transparent) 45%,
-      color-mix(in srgb, var(--wall) 6%, transparent) 80%,
-      color-mix(in srgb, var(--wall) 85%, transparent) 93%,
-      var(--wall)
+      transparent,
+      rgb(0 0 0 / 0.65) 28%,
+      rgb(0 0 0 / 0.94) 45%,
+      rgb(0 0 0 / 0.94) 80%,
+      rgb(0 0 0 / 0.15) 93%,
+      transparent
     );
+    transition: opacity var(--fade) var(--ease-out);
   }
 
   .row__picture {

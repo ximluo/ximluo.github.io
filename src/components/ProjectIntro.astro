@@ -13,8 +13,11 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
 ---
 
 <header class="intro">
-  <a class="intro__crumb underline" href="/work">
-    Work
+  <a class="intro__back" href="/work" aria-label="Back to Work" data-back>
+    <span class="intro__arrow" aria-hidden="true">
+      ←
+    </span>
+    Back
   </a>
   <h1 class="intro__title">{title}</h1>
   {award && <p class="intro__award">{award}</p>}
@@ -22,9 +25,9 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
   {stack.length > 0 && <p class="intro__stack">{stack.join(" · ")}</p>}
   {links.length > 0 && (
     <ul class="intro__links">
-      {links.map(({ label, href, accent }) => (
+      {links.map(({ label, href }) => (
         <li>
-          <a class:list={["intro__link underline", { accent }]} href={href}>
+          <a class="intro__link underline" href={href}>
             {label}
           </a>
         </li>
@@ -33,6 +36,8 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
   )}
 </header>
 
+<script src="../scripts/back.ts"></script>
+
 <style>
   .intro__award,
   .intro__lead,
@@ -40,12 +45,28 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
     max-width: 720px;
   }
 
-  .intro__crumb {
-    display: block;
+  /* Back to where the visitor came from on this site (src/scripts/back.ts), else to Work. Its arrow moves
+     as a Home row's does, the other way. */
+  .intro__back {
+    display: flex;
     width: fit-content;
+    gap: 3px;
     font-size: var(--text-3);
     line-height: var(--text-3-line);
-    color: var(--ink-60);
+  }
+
+  .intro__arrow {
+    transition: translate var(--fade) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .intro__back:hover .intro__arrow {
+      translate: -4px 0;
+    }
+  }
+
+  .intro__back:focus-visible .intro__arrow {
+    translate: -4px 0;
   }
 
   .intro__title {
@@ -74,7 +95,6 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
     margin-top: 10px;
     font-size: var(--text-3);
     line-height: var(--text-3-line);
-    color: var(--ink-60);
   }
 
   .intro__links {
@@ -98,8 +118,14 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
     }
   }
 
+  @media (prefers-reduced-motion: reduce) {
+    .intro__arrow {
+      transition: none;
+    }
+  }
+
   @media (max-width: 599px) {
-    .intro__crumb,
+    .intro__back,
     .intro__link {
       padding-block: calc((44px - 1lh) / 2);
       margin-block: calc((1lh - 44px) / 2);

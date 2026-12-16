@@ -7,6 +7,7 @@ import portalsWinter from "../assets/projects/explorations/portals-winter.jpg"
 import portalsSpring from "../assets/projects/explorations/portals-spring.jpg"
 import painterlyPhoto from "../assets/projects/explorations/painterly-photo.webp"
 import painterlyPainting from "../assets/projects/explorations/painterly-painting.png"
+import painterlyPaintingMotion from "../assets/projects/explorations/painterly-painting.avif"
 
 export interface Exploration {
   /** The anchor old addresses such as /painterly point to. */
@@ -102,6 +103,7 @@ export const explorations = {
             { image: painterlyPhoto, alt: "A photo of a swan spreading its wings on dark water." },
             {
               image: painterlyPainting,
+              motion: painterlyPaintingMotion,
               alt: "The same swan as a finished painting of brush strokes.",
             },
           ],
