@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "engrave": "node scripts/engrave.ts",
+    "clips": "node scripts/clips.ts",
     "grain": "node scripts/grain.ts",
     "posters": "node scripts/hero-posters.ts",
     "budget": "node scripts/budget.ts",

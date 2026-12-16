@@ -1,9 +1,9 @@
 # ximingluo.com
 
-Ximing Luo's portfolio: a live dandelion on Home whose shadow spells the name, a Work page of engraved
-prints that turn to colour on hover, a page per project, About and Art. It is a static site built with [Astro](https://astro.build),
+Ximing Luo's portfolio: a live dandelion on Home whose shadow spells the name, a Work page of colour
+pictures that play short loops, a page per project, About and Art. It is a static site built with [Astro](https://astro.build),
 TypeScript in strict mode and hand-written CSS. Every page is plain HTML that reads with JavaScript off; a
-hand-written WebGL2 renderer draws the hero, and a few small scripts add the Work index, the moving
+hand-written WebGL2 renderer draws the hero, and a few small scripts add the Work clips, the moving
 pictures, Art's large view, the project pages' Back, copying the email address, prefetching and analytics,
 and page transitions are CSS. Live at [ximingluo.com](https://ximingluo.com).
 
@@ -24,8 +24,9 @@ Node 22.23.4 or later (the `engines` field in `package.json`). CI builds on Node
 | `npm run budget`  | Size budgets for the built site (see Performance budgets below)                 |
 | `npm run links`   | Checks every internal link, picture, fragment and redirect in `dist/`, offline  |
 | `npm run verify`  | Lint, format check, check, build, budget and links, in that order; CI runs this |
-| `npm run engrave` | Renders the black and white engravings (see Pictures below)                     |
+| `npm run engrave` | Renders the black and white bands behind the Home rows (see Pictures below)     |
 | `npm run posters` | Captures the hero's posters from its own renderer (see Pictures below)          |
+| `npm run clips`   | Cuts the Work pictures' clips (see Pictures below); needs ffmpeg                |
 | `npm run grain`   | Renders the wall's plaster grain (see Pictures below)                           |
 
 Run `npm run verify` before pushing. It stops at the first step that fails.
@@ -39,28 +40,33 @@ src/
                 pages), explorations.ts, about.ts, art.ts, redirects.ts (old addresses), types.ts
   pages/        One file per route: index, work, about, art, explorations, 404, and [project].astro, which
                 builds a page for each entry in projects.ts
+                (see Choosing the Work versions)
   layouts/      Base.astro (head, header, footer, the shared script) and Project.astro (the project column)
-  components/   HeroLive, HomeRow, Print, WorkIndex, Figure, Facts, Header, Footer, Next and the rest. Media.astro
+  components/   HeroLive, HomeRow, Print, WorkIndex, Figure,
+                Facts, Header, Footer, Next and the rest. Media.astro
                 writes every <picture>: AVIF and WebP at several widths, with fixed dimensions, and a
                 moving picture as its still with the clip held back
   lib/          Build-time helpers: pictures.ts (srcsets through astro:assets), hero-live.ts (the hero's
-                posters and the numbers that place them), paths.ts, youtube.ts
+                posters and the numbers that place them), clips.ts and clip-data.ts (the Work clips),
+                paths.ts, youtube.ts
   scripts/      Browser modules, each loaded only by the page that uses it:
                   site.ts        every page: copy-email.ts, prefetch.ts, analytics.ts
                   hero/          Home: the live hero (see Home hero below)
-                  work.ts        Work: colour pictures fetched when idle, the iPad index cycle
+                  work.ts        Work: plays each clip over its still while it is in view
                   art.ts         Art: a piece opened large over the wall
                   back.ts        project pages: Back returns in history when it can
                   motion.ts      pages with a moving picture: lays each clip over its still
                   video.ts       Explorations: swaps a video poster for the player when pressed
                   page.ts        shared: run after load when idle, reduced motion
-  styles/       tokens.css (colours, type, spacing, timings), base.css, transitions.css
-  assets/       Source pictures, optimised at build time. Engravings and the hero's posters are
-                committed, so the build does not make them
+  styles/       tokens.css (colours, type, spacing, timings), base.css, transitions.css, clip.css (a
+                Work clip over its still)
+  assets/       Source pictures, optimised at build time. The Home bands' engravings, the hero's
+                posters and the Work clips (assets/clips) are committed, so the build does not make them
 scripts/        Build tools, run with plain `node` (Node strips the TypeScript types): engrave.ts and
-                engrave.config.ts, grain.ts, hero-posters.ts, glsl.ts (a Vite plugin that strips the
-                comments from the hero's shaders), budget.ts, check-links.ts, dist.ts (shared by the last
-                two); and hero-glyphs.py, which cuts the name's outlines from the font
+                engrave.config.ts, clips.ts and clips.config.ts, grain.ts, hero-posters.ts, glsl.ts (a
+                Vite plugin that strips the comments from the hero's shaders), budget.ts, check-links.ts,
+                dist.ts (shared by the last two); and hero-glyphs.py, which cuts the name's outlines from
+                the font
 public/         Served as they are: CNAME, icons, the web manifest, robots.txt, og.jpg, echoes.pdf
 ```
 
@@ -84,23 +90,23 @@ Each behaviour is an addition to a page that already works without it.
   canvas takes its place once it has drawn. Nothing is drawn while the hero is off screen or the tab is
   hidden, quality steps down if frames run long, and a lost context falls back to the poster. With
   reduced motion the frame is still and a blow is a fade out and back.
-- **Work.** The colour pictures are written inside `<noscript>`, so without JavaScript the browser shows
-  them as before. With JavaScript, `work.ts` puts them in the page once it is idle on a screen that can
-  hover (or sooner, at the first pointer movement there), so they are ready before anyone hovers. A touch
-  never shows them, so on a touch screen only keyboard focus fetches them. A print without a colour
-  picture in `work.ts` (Relight) stays an engraving and fetches nothing. Between 600 and 1023 px the
-  index moves to the next line every 3 seconds, and pauses off screen, in a hidden tab, under reduced
-  motion and while a line has the pointer or focus.
-- **Moving pictures.** A clip (an animated AVIF, on the Biome Simulator and PetSteps pages and Painterly
-  on Explorations) opens as its still, a WebP of its first frame. Once the page has loaded, `motion.ts` fetches each clip as its picture comes within
+- **Work.** Three prints and an index, every picture in colour. A picture with a clip plays it by
+  itself, muted and looping, over its still, which is the clip's first frame (`work.ts`): only once the
+  page has loaded and is idle, so the stills stay the first paint, and only while the picture is in view
+  and the tab is visible. A clip is fetched when its picture first comes into view, and several play at
+  once when several are in view. Under reduced motion or with Save-Data nothing is fetched and the
+  stills stay; the clips are `aria-hidden`, and the alt text stays on the still. Each index line ends in
+  a small picture where a contents page has its page number. Under the pointer or keyboard focus, and
+  never on touch, a print's title and an index line's title step 6 px to the right.
+- **Moving pictures.** A clip (an animated AVIF, on the Biome Simulator, PetSteps and Relight pages and
+  Painterly on Explorations) opens as its still, a WebP of its first frame. Once the page has loaded, `motion.ts` fetches each clip as its picture comes within
   half a screen and lays it over the still when its first frame is decoded. Under reduced motion the
   still stays. Without JavaScript the clip is read from a `<noscript>` over the still.
 - **Page transitions.** Cross-document view transitions, declared in `transitions.css`: a 160 ms
   crossfade, the header name and nav held in place (the name slides between the 72 px and 40 px
   margins), the section underline sliding to its new item, and a Work picture growing into its project's
-  hero. Each project picture carries `view-transition-name: project-<id>`; on Work an index line's
-  picture only carries it while it shows. Only the picture arrived at is drawn while it travels, so the
-  engraving and the colour hero never show at once, and a small script in the head of every page takes
+  hero. Each project picture carries `view-transition-name: project-<id>`. Only the picture arrived at
+  is drawn while it travels, so the two pictures never show at once, and a small script in the head of every page takes
   the name off any other project picture as the page changes, so nothing fades over the moving one.
   Reduced motion turns transitions off.
 - **Art.** With JavaScript each piece is a button. Pressed, it grows from where it hangs into a dialog
@@ -128,15 +134,15 @@ Each behaviour is an addition to a page that already works without it.
 
 1. Put the colour picture in `src/assets/work/<id>.png` (or `.jpg`) and the page's pictures in
    `src/assets/projects/<id>/`.
-2. Add a `print("<id>", "<file>", { local, global })` line to `scripts/engrave.config.ts` and run
-   `npm run engrave -- <id>`. It writes `src/assets/work/<id>.ink.png`; commit it. Higher `local` brings
-   out fine detail, higher `global` follows the picture's overall light and dark.
-3. Add the Work entry to `src/content/work.ts`, under `prints` or `index`, with `id: "<id>"`, the title,
-   the one-line description, both pictures and the alt text.
-4. Add the page to `src/content/projects.ts`, with the same `id`; it is the page's address. The Next link
+2. Add the Work entry to `src/content/work.ts`, under `prints` or `index`, with `id: "<id>"`, the title,
+   the one-line description, the picture and the alt text. An index thumbnail shows the middle of the
+   picture; `thumb` frames it elsewhere when that loses the subject. To make it move, put a recording of
+   the project in the clip sources, add a line for it to `scripts/clips.config.ts`, run
+   `npm run clips -- <id>`, and add `clip: clip("<id>"),` to its entry.
+3. Add the page to `src/content/projects.ts`, with the same `id`; it is the page's address. The Next link
    at the foot of each page leads to the following page in Work's order, the prints and then the index
    lines, and the build stops if Work names an id that has no page.
-5. Run `npm run verify`. The link check fails if a page or picture is missing.
+4. Run `npm run verify`. The link check fails if a page or picture is missing.
 
 An address that no longer has a page goes in `src/content/redirects.ts`, with where it should now lead.
 
@@ -147,10 +153,9 @@ JPEG fallback, at build time. A component's widest width is the most it serves; 
 that is served at its own width instead, never scaled up. Only the moving clips, already animated AVIF,
 are served as they are, with a WebP of their first frame as the still.
 
-- **Engravings.** `npm run engrave` renders the black and white prints of Work and the bands behind the
-  Home rows from the colour sources, with the engraving filter from the Figma mockup (`scripts/engrave.ts`;
-  the same input gives the same bytes). Each output's size and tone are in `scripts/engrave.config.ts`,
-  and a `crop`, a rectangle of the source in its pixels, when a print shows only part of its picture.
+- **Engravings.** `npm run engrave` renders the black and white bands behind the Home rows from colour
+  sources, with the engraving filter from the Figma mockup (`scripts/engrave.ts`; the same input gives
+  the same bytes). Each output's size and tone are in `scripts/engrave.config.ts`.
   `npm run engrave -- <text>` renders only the entries whose id contains the text.
 - **Hero posters.** `npm run posters` bundles the hero's lab tools (`src/scripts/hero/lab.ts`) into a page of
   its own, opens it in headless Chrome, captures each layout's rest frame from the renderer and writes it
@@ -159,6 +164,19 @@ are served as they are, with a WebP of their first frame as the still.
   scene, the lettering or the look changes. `npm run posters -- --serve` only serves the lab page, whose
   `heroLab.measure` and `heroLab.trace` time the hero and check a seed's shadow. The outlines of the name
   in `src/scripts/hero/glyphs.ts` come from the site's own Imbue file by `python3 scripts/hero-glyphs.py`.
+- **Work clips.** `npm run clips` cuts a short silent loop for a Work picture from a recording of the
+  project (`scripts/clips.ts`, one entry per clip in `scripts/clips.config.ts`): 3 to 6 seconds, 12 to
+  20 frames a second (each source frame once), at the largest size the picture is shown at (a print up
+  to 832 px wide, no more than its recording has; an index thumbnail 192 x 128), as AV1 and as H.264 for
+  browsers without AV1, each under 400 KB. The sources stay outside the repository, in `CLIP_SOURCES` (by
+  default `~/Downloads/portfolio-site-reference/assets-build/sources/motion/<project>/`, where a
+  `NOTES.txt` says where each came from); the outputs in `src/assets/clips/` are committed, so the build
+  needs no ffmpeg. A loop either returns to its first frame by itself or plays forwards and back
+  (`loop: "pingpong"`). When the Work picture is not a frame of the recording, `firstFrame: true` writes
+  the first frame as `src/assets/clips/<id>.jpg` to be the Work picture, so the still and the clip begin
+  as the same picture. Biome loops a year of seasons from the mockup's hover, Relight three lights
+  travelling around a statue in the Relight app, Paperworld a fold captured from the live demo,
+  Explorations the start of the orbit around the cherry tree.
 - **Wall grain.** `npm run grain` renders `src/assets/grain.png`, a 192 px tile of translucent light and
   dark specks: the relief of a fine plaster lit from the upper right, like the wall in the hero. It lies
   over the wall colour on every page as `--grain` (`src/styles/tokens.css`), works on all three wall
@@ -176,6 +194,7 @@ are served as they are, with a WebP of their first frame as the still.
 | Home first load, 390 by 844 px at 3x        | 200 KB transferred |
 | Pictures per page, at each of those screens | 2 MB               |
 | Any single picture file                     | 700 KB             |
+| Any single clip file                        | 400 KB             |
 
 Own JavaScript counts inline scripts and every module a page loads, following its imports; Google's
 analytics script is not counted, the code that loads it is. Home is allowed more because it alone runs
@@ -185,10 +204,12 @@ the first screen at both sizes, and the pictures the CSS names (the wall grain).
 hero, preload link) whose media query matches the screen, its `sizes` slot width times the pixel ratio,
 then the smallest candidate at least that wide, or the widest. A page's pictures are every distinct file
 it can fetch at that screen, picked the same way: every `<picture>` and lone `<img>`, those inside
-`<noscript>` and `<template>` included, the moving clips and the pictures its CSS names.
+`<noscript>` and `<template>` included, the moving clips, the first file (AV1) of each Work clip and the
+pictures its CSS names.
 Art's large view, which fetches a larger file of a piece's srcset only once it is opened, is held to the
 per-file cap alone. Pictures that CSS hides at
-that width count too, so the figure is an upper bound. The script prints every measurement, so a change
+that width count too, so the figure is an upper bound. Work's clips load after the page is idle, so they
+count toward no first load; each file is capped on its own. The script prints every measurement, so a change
 in size shows up even when it stays within budget. The targets behind these numbers are Lighthouse 95 or
 more on a throttled phone, accessibility 100 and no layout shift.
 

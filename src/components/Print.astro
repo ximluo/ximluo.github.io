@@ -3,36 +3,29 @@ import LineText from "./LineText.astro"
 import Media from "./Media.astro"
 import type { WorkItem } from "../content/work"
 import { pictureTransition } from "../lib/paths"
+import "../styles/clip.css"
 
 interface Props {
   item: WorkItem
 }
 
-const { id, title, line, ink, color, alt } = Astro.props.item
+const { id, title, line, image, clip, alt } = Astro.props.item
 const widths = [240, 350, 416, 560, 700, 832]
 const sizes =
   "(max-width: 599px) calc(100vw - 40px), (max-width: 1023px) calc((100vw - 120px) / 3), (max-width: 1439px) calc((100vw - 192px) / 3), 416px"
 ---
 
 <article class="print">
-  <div class="print__frame" style={{ "view-transition-name": pictureTransition(id) }}>
-    <Media class="print__ink" layouts={[{ image: ink, widths, sizes }]} alt={alt} />
-    {/* The colour version downloads once the page is idle (src/scripts/work.ts); without scripts the
-         browser reads it straight from the noscript. */}
-    {color && (
-      <noscript data-deferred>
-        <Media
-          class="print__color"
-          layouts={[{ image: color, widths, sizes }]}
-          alt=""
-          fetchpriority="low"
-        />
-      </noscript>
-    )}
+  <div
+    class="print__frame"
+    style={{ "view-transition-name": pictureTransition(id) }}
+    data-clip={clip && JSON.stringify(clip)}
+  >
+    <Media class="print__picture" layouts={[{ image, widths, sizes }]} alt={alt} />
   </div>
   <h2 class="print__title">
     <a class="print__link" href={`/${id}`} data-project={title} data-region="work_print">
-      {title}
+      <span class="print__name">{title}</span>
     </a>
   </h2>
   <p class="print__line">
@@ -41,7 +34,7 @@ const sizes =
 </article>
 
 <style>
-  /* The title link covers the whole card; the engraving gives way to colour on hover or focus. */
+  /* The title link covers the whole card. */
   .print {
     position: relative;
   }
@@ -53,16 +46,8 @@ const sizes =
     view-transition-class: project;
   }
 
-  .print__ink,
-  .print__color {
+  .print__picture {
     height: 100%;
-  }
-
-  .print__color {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    transition: opacity var(--fade) var(--ease-out);
   }
 
   .print__title {
@@ -92,14 +77,21 @@ const sizes =
     line-height: var(--text-3-line);
   }
 
+  /* Under the pointer or keyboard focus the title steps 6 px to the right, as an index title steps
+     toward its leader. The words move, not the link, whose box covers the card. */
+  .print__name {
+    display: inline-block;
+    transition: transform var(--fade) var(--ease-out);
+  }
+
   @media (hover: hover) {
-    .print:hover .print__color {
-      opacity: 1;
+    .print:hover .print__name {
+      transform: translateX(6px);
     }
   }
 
-  .print:has(.print__link:focus-visible) .print__color {
-    opacity: 1;
+  .print:has(.print__link:focus-visible) .print__name {
+    transform: translateX(6px);
   }
 
   @media (max-width: 1023px) {
@@ -114,10 +106,6 @@ const sizes =
   }
 
   @media (max-width: 599px) {
-    .print__frame {
-      aspect-ratio: 350 / 197;
-    }
-
     .print__title {
       font-size: var(--display-3);
       line-height: var(--display-3-line);
@@ -125,7 +113,7 @@ const sizes =
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .print__color {
+    .print__name {
       transition: none;
     }
   }

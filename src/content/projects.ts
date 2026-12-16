@@ -15,8 +15,11 @@ import adobeMax from "../assets/projects/petsteps/adobe-max.png"
 import adobeFeature from "../assets/projects/petsteps/adobe-feature.jpg"
 import petstepsOutfits from "../assets/projects/petsteps/outfits.png"
 import petstepsOutfitsMotion from "../assets/projects/petsteps/outfits.avif"
-import daylight from "../assets/projects/relight/daylight.png"
-import moonlight from "../assets/projects/relight/moonlight.png"
+import eirenePhoto from "../assets/projects/relight/eirene-photo.png"
+import eireneRelit from "../assets/projects/relight/eirene-relit.png"
+import eireneRelitMotion from "../assets/projects/relight/eirene-relit.avif"
+import drapery from "../assets/projects/relight/drapery.png"
+import draperyMotion from "../assets/projects/relight/drapery.avif"
 import rewind from "../assets/work/rewind.jpg"
 import bicycle from "../assets/projects/gaussian-splat-viewer/bicycle.jpg"
 import cuda from "../assets/work/cuda-path-tracer.jpg"
@@ -192,10 +195,16 @@ export const projects: readonly Project[] = [
     links: [],
     hero: {
       pictures: [
-        { image: daylight, alt: "A koala on a branch, photographed in flat daylight." },
-        { image: moonlight, alt: "The same koala relit by moonlight against a dark sky." },
+        {
+          image: eirenePhoto,
+          alt: "A headless marble statue in heavy drapery, photographed against a grey backdrop.",
+        },
+        {
+          image: eireneRelit,
+          motion: eireneRelitMotion,
+          alt: "The same statue as one hard light travels around it.",
+        },
       ],
-      caption: "Daylight in, moonlight out.",
     },
     rows: {
       label: "How it works",
@@ -214,7 +223,17 @@ export const projects: readonly Project[] = [
         },
       ],
     },
-    figures: [],
+    figures: [
+      {
+        pictures: [
+          {
+            image: drapery,
+            motion: draperyMotion,
+            alt: "The statue’s drapery as one light travels around it.",
+          },
+        ],
+      },
+    ],
     references: [
       "Zheng et al., Bilateral Reference for High-Resolution Dichotomous Image Segmentation (BiRefNet), 2024",
       "Yang et al., Depth Anything V2, 2024",

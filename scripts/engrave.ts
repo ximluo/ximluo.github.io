@@ -1,8 +1,8 @@
-// Ink engraving filter for the portfolio's black and white prints.
+// Ink engraving filter for the black and white bands behind the Home rows.
 // Port of the canvas filter used in the Figma mockup: the same input gives the same bytes.
 //
 //   npm run engrave              render every entry in scripts/engrave.config.ts
-//   npm run engrave -- rewind    render only the entries whose id contains "rewind"
+//   npm run engrave -- about     render only the entries whose id contains "about"
 
 import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -33,14 +33,6 @@ export interface Lift {
   readonly blur: number
 }
 
-/** A rectangle of the source picture, in its pixels. */
-export interface Crop {
-  readonly left: number
-  readonly top: number
-  readonly width: number
-  readonly height: number
-}
-
 interface Palette {
   readonly ink: RGB
   readonly paper: RGB
@@ -50,8 +42,6 @@ export interface EngraveJob {
   readonly id: string
   /** Source picture, relative to the config's sourceDir. */
   readonly source: string
-  /** Engrave only this part of the source, so a print can be a detail of a picture used elsewhere. */
-  readonly crop?: Crop
   /** Output PNG, relative to the config's outDir. */
   readonly out: string
   readonly width: number
@@ -234,10 +224,9 @@ function engrave(
   return out
 }
 
-/** Decodes a picture (first frame of an animation), or a rectangle of it, to 8-bit sRGB RGBA. */
-async function readRaster(file: string, crop?: Crop): Promise<Raster> {
-  const image = sharp(file, { pages: 1 })
-  const { data, info } = await (crop ? image.extract(crop) : image)
+/** Decodes a picture (first frame of an animation) to 8-bit sRGB RGBA. */
+async function readRaster(file: string): Promise<Raster> {
+  const { data, info } = await sharp(file, { pages: 1 })
     .toColourspace("srgb")
     .ensureAlpha()
     .raw()
@@ -246,7 +235,7 @@ async function readRaster(file: string, crop?: Crop): Promise<Raster> {
 }
 
 async function renderJob(job: EngraveJob, sourceDir: string, palette: Palette): Promise<Buffer> {
-  let src = await readRaster(path.resolve(sourceDir, job.source), job.crop)
+  let src = await readRaster(path.resolve(sourceDir, job.source))
   if (job.lift) src = lift(src, job.lift)
   const sized = cover(src, job.width, job.height)
   const rgb = engrave(luminance(sized), job.width, job.height, job.tone, palette)

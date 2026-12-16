@@ -1,40 +1,32 @@
 import type { ImageMetadata } from "astro"
 import type { Line } from "./types"
-import biomeInk from "../assets/work/biome-simulator.ink.png"
+import { clip, type Clip } from "../lib/clips"
 import biome from "../assets/work/biome-simulator.png"
-import petstepsInk from "../assets/work/petsteps.ink.png"
 import petsteps from "../assets/work/petsteps.png"
-import relightInk from "../assets/work/relight.ink.png"
-import rewindInk from "../assets/work/rewind.ink.png"
+import relight from "../assets/work/relight.png"
 import rewind from "../assets/work/rewind.jpg"
-import splatInk from "../assets/work/gaussian-splat-viewer.ink.png"
 import splat from "../assets/work/gaussian-splat-viewer.jpg"
-import cudaInk from "../assets/work/cuda-path-tracer.ink.png"
 import cuda from "../assets/work/cuda-path-tracer.jpg"
-import neuroscentInk from "../assets/work/neuroscent.ink.png"
 import neuroscent from "../assets/work/neuroscent.jpg"
-import pennMobileInk from "../assets/work/penn-mobile.ink.png"
 import pennMobile from "../assets/work/penn-mobile.jpg"
-import paperworldInk from "../assets/work/paperworld.ink.png"
-import paperworld from "../assets/work/paperworld.jpg"
-import explorationsInk from "../assets/work/explorations.ink.png"
-import explorations from "../assets/work/explorations.jpg"
+import paperworld from "../assets/clips/paperworld.jpg"
+import explorations from "../assets/clips/explorations.jpg"
 
-/** A project on the Work page: its engraving at rest, its colour picture on hover or focus. */
+/** A project on the Work page: a picture in colour, which plays its clip when it has one. */
 export interface WorkItem {
   /** The page it opens, at /<id>. */
   id: string
   title: string
   line: Line
-  ink: ImageMetadata
-  /** Without one, the print stays an engraving on hover and focus, and no colour picture is sent. */
-  color?: ImageMetadata
-  /** Describes the colour picture; the engraving shows the same scene, or a detail of it. */
+  image: ImageMetadata
+  /** A short loop made by scripts/clips.ts, whose first frame is `image`. */
+  clip?: Clip
+  /** Frames an index thumbnail whose subject the middle of the picture loses at that size: the point
+      kept in view, in percent across and down, and how much closer. Not with a clip, which is cut from
+      the middle. */
+  thumb?: { x: number; y: number; zoom: number }
   alt: string
 }
-
-/** An index line always has its colour picture: the desktop slot and the phone list show it. */
-export type IndexItem = WorkItem & { color: ImageMetadata }
 
 /* Work shows the prints, then the index lines; the Next link at the foot of each page follows this
    order. */
@@ -46,66 +38,64 @@ export const prints: readonly WorkItem[] = [
       text: "A flower ecosystem simulated live on the GPU.",
       link: { label: "Live demo", href: "https://webgpu-eco.github.io/webgpu-biome-sim/" },
     },
-    ink: biomeInk,
-    color: biome,
+    image: biome,
+    clip: clip("biome-simulator"),
     alt: "Rocky peaks above a lake and meadows of yellow, pink and purple flowers.",
   },
   {
     id: "petsteps",
     title: "Adobe Digital Edge Awards",
     line: { text: "Standout Prize for PetSteps, shown at Adobe MAX." },
-    ink: petstepsInk,
-    color: petsteps,
+    image: petsteps,
     alt: "PetSteps on the Digital Edge Awards screen at Adobe MAX.",
   },
   {
     id: "relight",
     title: "Relight",
     line: { text: "Relights one photo live with machine learning." },
-    ink: relightInk,
-    alt: "A koala on a branch, half in daylight and half relit against a dark night.",
+    image: relight,
+    clip: clip("relight"),
+    alt: "A marble statue in heavy drapery shown three times, each under a different light.",
   },
 ]
 
-export const index: readonly IndexItem[] = [
+export const index: readonly WorkItem[] = [
   {
     id: "rewind",
     title: "Rewind",
     line: { text: "Walkable Gaussian splat memories, HackMIT winner" },
-    ink: rewindInk,
-    color: rewind,
+    image: rewind,
     alt: "A memory gallery floating in a living room in mixed reality.",
   },
   {
     id: "gaussian-splat-viewer",
     title: "Gaussian Splat Viewer",
     line: { text: "A million splats in real time, in the browser" },
-    ink: splatInk,
-    color: splat,
+    image: splat,
+    thumb: { x: 50, y: 35, zoom: 1.5 },
     alt: "A flowering plant on a draped table, rendered from Gaussian splats.",
   },
   {
     id: "cuda-path-tracer",
     title: "CUDA Path Tracer",
     line: { text: "Path-traced glass and subsurface light on the GPU" },
-    ink: cudaInk,
-    color: cuda,
+    image: cuda,
+    thumb: { x: 70, y: 40, zoom: 1.3 },
     alt: "A rainy street at night lit by lanterns and warm windows.",
   },
   {
     id: "neuroscent",
     title: "NeuroScent",
-    line: { text: "Brain-driven scent in XR, MIT Reality Hack winner" },
-    ink: neuroscentInk,
-    color: neuroscent,
+    line: { text: "Brain-driven scent in XR, MIT Reality Hack hardware winner" },
+    image: neuroscent,
+    thumb: { x: 0, y: 50, zoom: 1 },
     alt: "A headset wearer with a scent device in front of a virtual orchard.",
   },
   {
     id: "penn-mobile",
     title: "Penn Mobile",
     line: { text: "The official student app, 20,000+ users" },
-    ink: pennMobileInk,
-    color: pennMobile,
+    image: pennMobile,
     alt: "Two phones showing the Penn Mobile icon and its home screen.",
   },
   {
@@ -115,16 +105,16 @@ export const index: readonly IndexItem[] = [
       text: "Origami that folds itself from crease patterns,",
       link: { label: "live demo", href: "https://ximingluo.com/final-project/" },
     },
-    ink: paperworldInk,
-    color: paperworld,
+    image: paperworld,
+    clip: clip("paperworld"),
     alt: "A paper flower floating on a blue origami pond.",
   },
   {
     id: "explorations",
     title: "Explorations",
     line: { text: "Cherry tree, Mini Minecraft, Portals, Painterly, Undertone" },
-    ink: explorationsInk,
-    color: explorations,
+    image: explorations,
+    clip: clip("explorations"),
     alt: "A watercolor cherry tree beside a shrine gate and a stone lantern.",
   },
 ]

@@ -1,97 +1,64 @@
+import type { Clip } from "../lib/clips"
 import { afterLoadIdle, reducedMotion } from "./page"
 
-const CYCLE = 3000
-const tablet = matchMedia("(min-width: 600px) and (max-width: 1023px)")
-const hover = matchMedia("(hover: hover)")
+/* Work's clips play by themselves over their stills, muted and looping: each only while its picture is
+   in view and the tab is visible, from when the page has loaded and is idle, so the stills stay the first
+   paint and nothing competes with it. A clip is fetched when its picture first comes into view. The
+   still is the clip's first frame, so the change is not seen; once started, a paused clip keeps its
+   frame. Under reduced motion or with Save-Data nothing is fetched and the stills stay. */
 
-/** Puts the colour pictures held in noscript elements into the page. Their markup only becomes elements
-    here, so nothing of theirs downloads with the first paint. */
-function revealDeferred(root: ParentNode): void {
-  for (const holder of root.querySelectorAll<HTMLElement>("noscript[data-deferred]")) {
-    const template = document.createElement("template")
-    template.innerHTML = holder.textContent ?? ""
-    const images = [...template.content.querySelectorAll("img")]
-    for (const img of images) img.loading = "eager"
-    holder.replaceWith(template.content)
-    for (const img of images) img.decode().catch(() => undefined)
+const frames = [...document.querySelectorAll<HTMLElement>("[data-clip]")]
+const inView = new Set<HTMLElement>()
+const videos = new Map<HTMLElement, HTMLVideoElement>()
+
+const motionAllowed = (): boolean =>
+  !reducedMotion.matches &&
+  (navigator as { connection?: { saveData?: boolean } }).connection?.saveData !== true
+
+function createVideo(frame: HTMLElement): HTMLVideoElement {
+  const video = document.createElement("video")
+  video.muted = true
+  video.loop = true
+  video.playsInline = true
+  video.disableRemotePlayback = true
+  video.setAttribute("aria-hidden", "true")
+  for (const [src, type] of JSON.parse(frame.dataset["clip"] ?? "[]") as Clip) {
+    const source = document.createElement("source")
+    source.src = src
+    source.type = type
+    video.append(source)
+  }
+  video.addEventListener("playing", () => frame.setAttribute("data-started", ""), { once: true })
+  frame.append(video)
+  return video
+}
+
+function sync(frame: HTMLElement): void {
+  const video = videos.get(frame)
+  if (!motionAllowed()) {
+    video?.remove()
+    videos.delete(frame)
+    frame.removeAttribute("data-started")
+  } else if (!inView.has(frame) || document.hidden) video?.pause()
+  else {
+    const playing = video ?? createVideo(frame)
+    videos.set(frame, playing)
+    playing.play().catch(() => undefined)
   }
 }
 
-/** Colour shows on hover and on keyboard focus, so it should be there by then: fetched once the page is
-    idle on screens that hover, and straight away at the first pointer or keyboard focus that comes
-    sooner. A touch never shows it, and a tap that focuses a link is opening its page, so on a touch
-    screen a touch fetches nothing. */
-function preloadColour(work: HTMLElement): void {
-  const reveal = () => {
-    revealDeferred(work)
-    work.removeEventListener("pointerover", reveal)
-    work.removeEventListener("focusin", onFocus)
-  }
-  const onFocus = (event: FocusEvent) => {
-    if (event.target instanceof Element && event.target.matches(":focus-visible")) reveal()
-  }
+if (frames.length > 0)
   afterLoadIdle(() => {
-    if (hover.matches) reveal()
+    const seen = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const frame = target as HTMLElement
+        if (isIntersecting) inView.add(frame)
+        else inView.delete(frame)
+        sync(frame)
+      }
+    })
+    for (const frame of frames) seen.observe(frame)
+    const syncAll = () => frames.forEach(sync)
+    document.addEventListener("visibilitychange", syncAll)
+    reducedMotion.addEventListener("change", syncAll)
   })
-  if (hover.matches) work.addEventListener("pointerover", reveal)
-  work.addEventListener("focusin", onFocus)
-}
-
-/** At tablet widths the index slot steps through the lines every few seconds, so every picture is seen
-    without a pointer to hover with. It pauses off screen, in a hidden tab, under reduced motion, and
-    while a line has the pointer or the focus; that line becomes the current one. */
-function cycleIndex(index: HTMLElement): void {
-  const lines = [...index.querySelectorAll<HTMLElement>(".line")]
-  let current = Math.max(
-    0,
-    lines.findIndex((line) => line.hasAttribute("data-current")),
-  )
-  let onScreen = false
-  let engaged = false
-  let timer = 0
-
-  const show = (next: number) => {
-    lines[current]?.removeAttribute("data-current")
-    current = next
-    lines[current]?.setAttribute("data-current", "")
-  }
-  const sync = () => {
-    clearInterval(timer)
-    const running =
-      tablet.matches && onScreen && !document.hidden && !reducedMotion.matches && !engaged
-    index.toggleAttribute("data-cycling", tablet.matches && !reducedMotion.matches)
-    if (running) timer = window.setInterval(() => show((current + 1) % lines.length), CYCLE)
-  }
-  const engage = (line: number) => {
-    engaged = true
-    if (line >= 0) show(line)
-    sync()
-  }
-  const release = () => {
-    engaged = false
-    sync()
-  }
-
-  lines.forEach((line, position) => {
-    line.addEventListener("pointerenter", () => engage(position))
-    line.addEventListener("pointerleave", release)
-  })
-  index.addEventListener("focusin", (event) =>
-    engage(lines.findIndex((line) => line.contains(event.target as Node))),
-  )
-  index.addEventListener("focusout", (event) => {
-    if (!index.contains(event.relatedTarget as Node | null)) release()
-  })
-  new IntersectionObserver(([entry]) => {
-    onScreen = entry?.isIntersecting ?? false
-    sync()
-  }).observe(index)
-  document.addEventListener("visibilitychange", sync)
-  tablet.addEventListener("change", sync)
-  reducedMotion.addEventListener("change", sync)
-}
-
-const work = document.querySelector<HTMLElement>("[data-work]")
-const index = document.querySelector<HTMLElement>("[data-index]")
-if (work) preloadColour(work)
-if (index) cycleIndex(index)

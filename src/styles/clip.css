@@ -1,0 +1,20 @@
+/* A Work picture's clip (src/scripts/work.ts), laid over its still, which is the clip's first frame. It
+   fades in once it has started playing. */
+[data-clip] {
+  position: relative;
+}
+
+[data-clip] > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--fade) var(--ease-out);
+}
+
+[data-clip][data-started] > video {
+  opacity: 1;
+}

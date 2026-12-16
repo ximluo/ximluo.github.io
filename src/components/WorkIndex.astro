@@ -1,109 +1,68 @@
 ---
 import LineText from "./LineText.astro"
 import Media from "./Media.astro"
-import type { IndexItem } from "../content/work"
+import type { WorkItem } from "../content/work"
 import { pictureTransition } from "../lib/paths"
+import "../styles/clip.css"
 
 interface Props {
-  items: readonly IndexItem[]
+  items: readonly WorkItem[]
 }
 
 const { items } = Astro.props
-const [first] = items
-if (!first) throw new Error("The work index needs at least one line")
-
-const slotWidths = [238, 320, 416, 480, 640, 832]
-const slotSizes =
-  "(max-width: 1023px) calc((100vw - 100px) * 238 / 734), (max-width: 1439px) calc((100vw - 168px) * 416 / 1272), 416px"
-const panelWidths = [326, 480, 652, 978]
-const panelSizes = "calc(100vw - 40px)"
+const widths = [96, 192, 288]
+/** A framed thumbnail is drawn larger than its 96 px box, so it asks for a larger file. */
+const sizes = (zoom = 1) => `${Math.ceil(96 * zoom)}px`
+const framedClip = items.find(({ clip, thumb }) => clip && thumb)
+if (framedClip) throw new Error(`"${framedClip.id}" has a clip, so its thumbnail cannot be framed`)
 ---
 
-{/* Desktop and tablet: a contents page, one line per project, with a print slot on the right that shows
-     the hovered or focused line. Desktop rests on the first engraving and shows colour; tablet shows
-     engravings. */}
-<div class="index" data-index>
-  <ul class="index__lines">
-    {items.map(({ id, title, line, ink, color }, position) => (
-      <li class="line" data-current={position === 0 ? "" : undefined}>
-        <div class="line__row">
-          <a class="line__title" href={`/${id}`} data-project={title} data-region="work_index">
-            {title}
-          </a>
-          <span class="line__leader" aria-hidden="true"></span>
-          <p class="line__text">
-            <LineText line={line} />
-          </p>
-        </div>
-        <div
-          class="line__picture"
-          style={{ "--transition-name": pictureTransition(id) }}
-          aria-hidden="true"
-        >
-          <noscript data-deferred>
-            <Media
-              class="line__color"
-              layouts={[{ image: color, widths: slotWidths, sizes: slotSizes }]}
-              alt=""
-            />
-          </noscript>
-          <Media
-            class="line__ink"
-            layouts={[{ image: ink, widths: slotWidths, sizes: slotSizes }]}
-            alt=""
-          />
-        </div>
-      </li>
-    ))}
-  </ul>
-  <div class="index__slot" aria-hidden="true">
-    <Media layouts={[{ image: first.ink, widths: slotWidths, sizes: slotSizes }]} alt="" />
-  </div>
-</div>
-
-{/* Phone: each line opens its picture below it, one at a time. The whole row is the toggle, a large
-     target for a thumb, so the Paperworld demo link shows as words there and lives on the project page. */}
-<ul class="accordion">
-  {items.map(({ id, title, line, color }) => (
-    <li class="accordion__item">
-      <details name="work-index" class="accordion__details">
-        <summary class="accordion__summary">
-          <span class="accordion__title">{title}</span>
-          <span class="accordion__text">
-            <LineText line={line} plain />
-          </span>
-        </summary>
-        <a
-          class="accordion__picture"
-          href={`/${id}`}
-          style={{ "view-transition-name": pictureTransition(id) }}
-          data-project={title}
-          data-region="work_accordion"
-        >
-          <Media layouts={[{ image: color, widths: panelWidths, sizes: panelSizes }]} alt={title} />
+{/* A contents page: on each line the title, a dotted leader, the phrase, and a small picture where a
+     contents page has its page number. Under the pointer or keyboard focus the title steps toward its
+     leader. On a phone the title and the phrase stack beside the picture. */}
+<ul class="index">
+  {items.map(({ id, title, line, image, clip, thumb }) => (
+    <li class="line">
+      <div class="line__row">
+        <a class="line__title" href={`/${id}`} data-project={title} data-region="work_index">
+          <span class="line__name">{title}</span>
         </a>
-      </details>
+        <span class="line__leader" aria-hidden="true"></span>
+        <p class="line__text">
+          <LineText line={line} />
+        </p>
+      </div>
+      <div
+        class="line__picture"
+        style={{
+          "view-transition-name": pictureTransition(id),
+          ...(thumb && { "--x": `${thumb.x}%`, "--y": `${thumb.y}%`, "--zoom": thumb.zoom }),
+        }}
+        aria-hidden="true"
+        data-clip={clip && JSON.stringify(clip)}
+      >
+        <Media layouts={[{ image, widths, sizes: sizes(thumb?.zoom) }]} alt="" />
+      </div>
     </li>
   ))}
 </ul>
 
 <style>
-  .index {
-    --slot: calc((100% - var(--gutter)) * 416 / 1272);
+  /* The title's link covers the whole line, picture included. */
+  .line {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 856fr) minmax(0, 416fr);
-    column-gap: var(--gutter);
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    column-gap: 24px;
+    align-items: center;
+    padding-block: 8px;
   }
 
-  /* A line is the title, a dotted leader and the phrase at the right end, on one baseline. The phrase
-     takes the room left after the title and wraps, right-aligned, when it cannot fit; its padding keeps
-     the leader at least --leader-min long. */
+  /* The phrase takes the room left after the title and wraps, right-aligned, when it cannot fit; its
+     padding keeps the leader at least --leader-min long. */
   .line__row {
     --leader-min: 32px;
     --leader-gap: 12px;
-    position: relative;
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     column-gap: var(--leader-gap);
@@ -137,6 +96,23 @@ const panelSizes = "calc(100vw - 40px)"
     outline-offset: -2px;
   }
 
+  /* Under the pointer or keyboard focus the title steps toward its leader. The words move, not the link,
+     whose box covers the line. */
+  .line__name {
+    display: inline-block;
+    transition: transform var(--fade) var(--ease-out);
+  }
+
+  .line:focus-within .line__name {
+    transform: translateX(6px);
+  }
+
+  @media (hover: hover) {
+    .line:hover .line__name {
+      transform: translateX(6px);
+    }
+  }
+
   .line__text {
     padding-left: calc(var(--leader-min) + var(--leader-gap));
     font-size: var(--text-3);
@@ -152,10 +128,8 @@ const panelSizes = "calc(100vw - 40px)"
     anchor-name: --phrase;
   }
 
-  /* The leader runs from the title to the phrase's first line, on their baseline. Its dots are round,
-     a whole number of them, ending at the phrase; under the pointer, focus or (on tablet) the current
-     line they give way to a solid rule. The two layers crossfade. Browsers without anchor positioning
-     show no leader. */
+  /* The leader runs from the title to the phrase's first line, on their baseline: round dots, a whole
+     number of them, ending at the phrase. Browsers without anchor positioning show no leader. */
   .line__leader {
     --pitch: 8px;
     --dot: 2px;
@@ -167,28 +141,15 @@ const panelSizes = "calc(100vw - 40px)"
     pointer-events: none;
   }
 
-  .line__leader::before,
-  .line__leader::after {
+  .line__leader::before {
     content: "";
     position: absolute;
     right: 0;
     bottom: 0;
     width: round(down, 100%, var(--pitch));
-    transition: opacity var(--fade) var(--ease-out);
-  }
-
-  .line__leader::before {
     height: var(--dot);
     background: radial-gradient(circle, var(--ink) 0.8px, transparent 1.1px) 0 0 / var(--pitch)
       var(--dot) repeat-x;
-  }
-
-  .line__leader::after {
-    bottom: calc((var(--dot) - 1px) / 2);
-    height: 1px;
-    padding-inline: calc((var(--pitch) - var(--dot)) / 2);
-    background: var(--ink) content-box;
-    opacity: 0;
   }
 
   @supports not (anchor-name: --title) {
@@ -197,77 +158,29 @@ const panelSizes = "calc(100vw - 40px)"
     }
   }
 
-  .line:focus-within .line__leader::before {
-    opacity: 0;
-  }
-
-  .line:focus-within .line__leader::after {
-    opacity: 1;
-  }
-
-  .index__slot,
   .line__picture {
-    aspect-ratio: 416 / 277;
-    box-shadow: var(--shadow-print);
+    aspect-ratio: 3 / 2;
+    box-shadow: var(--shadow-thumb);
+    view-transition-class: project;
   }
 
-  .index__slot :global(picture),
   .line__picture :global(picture) {
     height: 100%;
   }
 
   .line__picture {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: var(--slot);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--fade) var(--ease-out);
+    overflow: clip;
   }
 
-  .line__ink {
-    display: none;
+  .line__picture :global(img) {
+    object-position: var(--x, 50%) var(--y, 50%);
+    transform: scale(var(--zoom, 1));
+    transform-origin: var(--x, 50%) var(--y, 50%);
   }
 
-  /* A line's picture carries its project's transition name only while it shows, so a click morphs the
-     picture the visitor sees into the project's hero. */
-  .line__picture {
-    view-transition-class: project;
-  }
-
-  .line:focus-within .line__picture {
-    z-index: 2;
-    opacity: 1;
-    view-transition-name: var(--transition-name);
-  }
-
-  @media (hover: hover) {
-    .line:hover .line__picture {
-      z-index: 2;
-      opacity: 1;
-      view-transition-name: var(--transition-name);
-    }
-
-    .line:hover .line__leader::before {
-      opacity: 0;
-    }
-
-    .line:hover .line__leader::after {
-      opacity: 1;
-    }
-  }
-
-  .accordion {
-    display: none;
-  }
-
-  /* Tablet: the first line is lit at rest, and the slot shows engravings. */
   @media (max-width: 1023px) {
-    .index {
-      --gutter: 20px;
-      --slot: calc((100% - var(--gutter)) * 238 / 734);
-      grid-template-columns: minmax(0, 496fr) minmax(0, 238fr);
+    .line {
+      column-gap: 20px;
     }
 
     .line__row {
@@ -275,116 +188,38 @@ const panelSizes = "calc(100vw - 40px)"
       min-height: 51px;
       padding-block: 10.3px;
     }
-
-    .line[data-current] .line__leader::before {
-      opacity: 0;
-    }
-
-    .line[data-current] .line__leader::after {
-      opacity: 1;
-    }
-
-    /* The current line shows its engraving in the slot. src/scripts/work.ts moves it to the next line
-       every few seconds: the new picture fades in over the old, which goes once it is covered. */
-    .line[data-current] .line__picture {
-      z-index: 1;
-      opacity: 1;
-      transition: opacity 0.5s ease-in-out;
-      view-transition-name: var(--transition-name);
-    }
-
-    .index[data-cycling] .line:not([data-current]) .line__picture {
-      transition: opacity 0s 0.5s;
-    }
-
-    .line__color {
-      display: none;
-    }
-
-    .line__ink {
-      display: block;
-    }
   }
 
-  /* Phone: a disclosure per line; the sign is drawn with CSS so screen readers hear only the state. */
   @media (max-width: 599px) {
     .index {
-      display: none;
-    }
-
-    .accordion {
-      display: block;
       border-bottom: 1px solid var(--ink);
     }
 
-    .accordion__item {
+    .line {
+      column-gap: 16px;
+      padding-block: 10px;
       border-top: 1px solid var(--ink);
     }
 
-    .accordion__summary {
-      position: relative;
+    .line__row {
       display: block;
-      padding: 9px 26px 10px 0;
-      list-style: none;
-      cursor: pointer;
+      min-height: 0;
+      padding-block: 0;
     }
 
-    .accordion__summary::-webkit-details-marker {
+    .line__leader {
       display: none;
     }
 
-    .accordion__summary::after {
-      content: "+";
-      content: "+" / "";
-      position: absolute;
-      top: 5px;
-      right: 0;
-      font-size: var(--text-1);
-      line-height: var(--text-1-line);
-    }
-
-    .accordion__details[open] .accordion__summary::after {
-      content: "−";
-      content: "−" / "";
-    }
-
-    .accordion__title {
-      display: block;
-      font-family: var(--display);
-      font-weight: 300;
-      font-size: var(--display-4);
-      line-height: var(--display-4-line);
-    }
-
-    .accordion__text {
-      display: block;
+    .line__text {
       margin-top: 2px;
-      font-size: var(--text-3);
-      line-height: var(--text-3-line);
-    }
-
-    .accordion__summary:focus-visible {
-      outline-offset: -2px;
-    }
-
-    .accordion__picture {
-      display: block;
-      aspect-ratio: 326 / 183;
-      margin-bottom: 12px;
-      box-shadow: var(--shadow-thumb);
-      view-transition-class: project;
-    }
-
-    .accordion__picture :global(picture) {
-      height: 100%;
+      padding-left: 0;
+      text-align: left;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .line__leader::before,
-    .line__leader::after,
-    .line__picture,
-    .line[data-current] .line__picture {
+    .line__name {
       transition: none;
     }
   }

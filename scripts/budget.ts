@@ -18,8 +18,11 @@
 // - Pictures per page, at most 2 MB at each of the same two screens: every distinct picture file the
 //   page can fetch, chosen the same way for every <picture> and lone <img>, including those inside
 //   noscript and template elements, the moving clips, picture files named in data attributes and in
-//   the CSS. Pictures hidden by CSS at that width count too, so it is an upper bound.
+//   the CSS, and Work's clips: the first file of each, AV1, which a browser that reads AVIF takes. They
+//   load after the page is idle, so they count toward no first load. Pictures hidden by CSS at that
+//   width count too, so it is an upper bound.
 // - No single picture file over 700 KB.
+// - No single clip (src/assets/clips) over 400 KB.
 //
 // Prints every measurement, and a failing exit code when anything is over its budget.
 
@@ -44,6 +47,7 @@ const BUDGET = {
   style: 20 * KB,
   pagePictures: 2 * MB,
   picture: 700 * KB,
+  clip: 400 * KB,
 }
 /* Home alone runs the live hero, a renderer and a simulation, so it alone is allowed more JavaScript. */
 const SCRIPT_ALLOWANCE: Record<string, number> = { "index.html": 20 * KB }
@@ -215,7 +219,7 @@ const pictures = (html: string): Tag[][] =>
   [...html.matchAll(/<picture\b[\s\S]*?<\/picture>/gi)].map(([markup]) => tags(markup))
 
 /** Every distinct picture file a page can fetch at a screen: what each <picture> and each lone <img>
-    shows, and the picture files its data attributes name. */
+    shows, the picture files its data attributes name, and the first file of each clip. */
 function pagePictures(html: string, screen: Screen): Set<string> {
   const files = new Set([
     ...pictures(html).map((elements) => picturePick(elements, screen)),
@@ -230,6 +234,8 @@ function pagePictures(html: string, screen: Screen): Set<string> {
       if (name.startsWith("data-"))
         for (const [url] of value.matchAll(/\/_astro\/[^"',\s]+/g))
           if (PICTURE.test(url)) files.add(distPath(url))
+    const clip = tag.attributes.get("data-clip")?.match(/\/_astro\/[^"',\s]+\.mp4/)?.[0]
+    if (clip) files.add(distPath(clip))
   }
   return files
 }
@@ -363,6 +369,14 @@ const largest = pictureFiles.reduce((max, picture) => (picture.bytes > max.bytes
 for (const { file, bytes } of pictureFiles) verdict(bytes, BUDGET.picture, file)
 console.log(
   `Pictures: ${pictureFiles.length} files, the largest ${largest.file} at ${kb(largest.bytes)} (at most ${kb(BUDGET.picture)} each)\n`,
+)
+
+const clipFiles = files
+  .filter((file) => file.endsWith(".mp4"))
+  .map((file) => ({ file, bytes: fileSize(file) }))
+for (const { file, bytes } of clipFiles) verdict(bytes, BUDGET.clip, file)
+console.log(
+  `Clips (at most ${kb(BUDGET.clip)} each)\n\n${table(clipFiles.map(({ file, bytes }) => [file, kb(bytes)]))}\n`,
 )
 
 if (failures.length) {
