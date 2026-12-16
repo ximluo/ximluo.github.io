@@ -1,0 +1,108 @@
+---
+import type { Link } from "../content/types"
+
+interface Props {
+  title: string
+  award?: string | undefined
+  lead?: string | undefined
+  stack?: readonly string[] | undefined
+  links?: readonly Link[] | undefined
+}
+
+const { title, award, lead, stack = [], links = [] } = Astro.props
+---
+
+<header class="intro">
+  <a class="intro__crumb underline" href="/work">
+    Work
+  </a>
+  <h1 class="intro__title">{title}</h1>
+  {award && <p class="intro__award">{award}</p>}
+  {lead && <p class="intro__lead">{lead}</p>}
+  {stack.length > 0 && <p class="intro__stack">{stack.join(" · ")}</p>}
+  {links.length > 0 && (
+    <ul class="intro__links">
+      {links.map(({ label, href, accent }) => (
+        <li>
+          <a class:list={["intro__link underline", { accent }]} href={href}>
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+</header>
+
+<style>
+  .intro__award,
+  .intro__lead,
+  .intro__stack {
+    max-width: 720px;
+  }
+
+  .intro__crumb {
+    display: block;
+    width: fit-content;
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+    color: var(--ink-60);
+  }
+
+  .intro__title {
+    margin-top: 8px;
+    font-size: var(--display-2);
+    line-height: var(--display-2-line);
+  }
+
+  .intro__award {
+    margin-top: 14px;
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+  }
+
+  .intro__lead {
+    margin-top: 14px;
+    font-size: var(--text-1);
+    line-height: var(--text-1-line);
+  }
+
+  .intro__award + .intro__lead {
+    margin-top: 8px;
+  }
+
+  .intro__stack {
+    margin-top: 10px;
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+    color: var(--ink-60);
+  }
+
+  .intro__links {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 18px;
+    margin-top: 6px;
+  }
+
+  .intro__link {
+    display: block;
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+  }
+
+  @media (max-width: 1023px) {
+    .intro__award,
+    .intro__lead,
+    .intro__stack {
+      max-width: none;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .intro__crumb,
+    .intro__link {
+      padding-block: calc((44px - 1lh) / 2);
+      margin-block: calc((1lh - 44px) / 2);
+    }
+  }
+</style>

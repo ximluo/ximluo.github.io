@@ -1,0 +1,42 @@
+/* Page changes are cross-document view transitions: no router, no script. Browsers without them, and
+   visitors who ask for less motion, navigate normally. Both pages must opt in, and every page does. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* Everything crossfades quickly. Named parts move from where they were to where they are: the header
+   name slides between the 72px and 40px margins, the section underline slides to its new item. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--page-fade);
+  animation-timing-function: var(--ease-out);
+}
+
+/* The underline stretches to its new word instead of scaling its 1px height with the width. */
+::view-transition-old(nav-underline),
+::view-transition-new(nav-underline) {
+  height: 100%;
+}
+
+/* A project's picture on Work grows into the hero of its page, and Back shrinks it again. The engraving
+   and the colour hero crossfade, and differing shapes are cropped rather than stretched. */
+::view-transition-group(*.project),
+::view-transition-old(*.project),
+::view-transition-new(*.project) {
+  animation-duration: var(--morph);
+}
+
+::view-transition-old(*.project),
+::view-transition-new(*.project) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A picture with no partner on the other page only fades, as fast as the page. */
+::view-transition-old(*.project):only-child,
+::view-transition-new(*.project):only-child {
+  animation-duration: var(--page-fade);
+}

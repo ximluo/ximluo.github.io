@@ -1,0 +1,132 @@
+---
+import LineText from "./LineText.astro"
+import Media from "./Media.astro"
+import type { WorkItem } from "../content/work"
+import { pictureTransition } from "../lib/paths"
+
+interface Props {
+  item: WorkItem
+}
+
+const { id, title, line, ink, color, alt } = Astro.props.item
+const widths = [240, 350, 416, 560, 700, 832]
+const sizes =
+  "(max-width: 599px) calc(100vw - 40px), (max-width: 1023px) calc((100vw - 120px) / 3), (max-width: 1439px) calc((100vw - 192px) / 3), 416px"
+---
+
+<article class="print">
+  <div class="print__frame" style={{ "view-transition-name": pictureTransition(id) }}>
+    <Media class="print__ink" layouts={[{ image: ink, widths, sizes }]} alt={alt} />
+    {/* The colour version downloads once the page is idle (src/scripts/work.ts); without scripts the
+         browser reads it straight from the noscript. */}
+    {color && (
+      <noscript data-deferred>
+        <Media
+          class="print__color"
+          layouts={[{ image: color, widths, sizes }]}
+          alt=""
+          fetchpriority="low"
+        />
+      </noscript>
+    )}
+  </div>
+  <h2 class="print__title">
+    <a class="print__link" href={`/${id}`} data-project={title} data-region="work_print">
+      {title}
+    </a>
+  </h2>
+  <p class="print__line">
+    <LineText line={line} />
+  </p>
+</article>
+
+<style>
+  /* The title link covers the whole card; the engraving gives way to colour on hover or focus. */
+  .print {
+    position: relative;
+  }
+
+  .print__frame {
+    position: relative;
+    aspect-ratio: 416 / 277;
+    box-shadow: var(--shadow-print);
+    view-transition-class: project;
+  }
+
+  .print__ink,
+  .print__color {
+    height: 100%;
+  }
+
+  .print__color {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--fade) var(--ease-out);
+  }
+
+  .print__title {
+    margin-top: 12px;
+    font-size: var(--display-3);
+    line-height: var(--display-3-line);
+  }
+
+  .print__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .print__link:focus-visible {
+    outline: none;
+  }
+
+  .print__link:focus-visible::after {
+    outline: 2px solid var(--ink);
+    outline-offset: 6px;
+  }
+
+  .print__line {
+    margin-top: 3px;
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+  }
+
+  @media (hover: hover) {
+    .print:hover .print__color {
+      opacity: 1;
+    }
+  }
+
+  .print:has(.print__link:focus-visible) .print__color {
+    opacity: 1;
+  }
+
+  @media (max-width: 1023px) {
+    .print__frame {
+      aspect-ratio: 238 / 158;
+    }
+
+    .print__title {
+      font-size: var(--display-4);
+      line-height: var(--display-4-line);
+    }
+  }
+
+  @media (max-width: 599px) {
+    .print__frame {
+      aspect-ratio: 350 / 197;
+    }
+
+    .print__title {
+      font-size: var(--display-3);
+      line-height: var(--display-3-line);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .print__color {
+      transition: none;
+    }
+  }
+</style>

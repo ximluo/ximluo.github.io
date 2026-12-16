@@ -1,0 +1,142 @@
+---
+import Media from "../components/Media.astro"
+import { wall } from "../content/art"
+import Base from "../layouts/Base.astro"
+
+const widths = [166, 233, 292, 332, 466, 584]
+const sizes =
+  "(max-width: 599px) calc((100vw - 58px) / 2), (max-width: 1023px) calc((100vw - 136px) / 3), (max-width: 1439px) calc((100vw - 272px) / 4), 292px"
+const layouts = ["desktop", "tablet", "phone"] as const
+---
+
+<Base
+  title="Art"
+  description="Ink, scratchboard, woodburn engraving, charcoal, sculpture and photography by Ximing Luo."
+  header={{ current: "art", align: "edge" }}
+>
+  <div class="art frame">
+    <h1 class="art__title">Art</h1>
+    {
+      /* Each layout hangs the pieces in its own columns, as the frames do; only one wall is displayed. */
+      layouts.map((layout) => (
+        <div class:list={["wall", `wall--${layout}`]}>
+          {wall[layout].map((column) => (
+            <ul class="wall__column">
+              {column.map(({ title, medium, award, image, alt, tilt, scale }) => (
+                <li>
+                  <figure class="piece" style={{ "--tilt": `${tilt}deg`, "--scale": scale ?? 1 }}>
+                    <Media class="piece__print" layouts={[{ image, widths, sizes }]} alt={alt} />
+                    <figcaption>
+                      <h2 class="piece__title">{title}</h2>
+                      <p class="piece__medium">{medium}</p>
+                      {award && <p class="piece__award">{award}</p>}
+                    </figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      ))
+    }
+  </div>
+</Base>
+
+<style>
+  .art {
+    padding: 50px var(--edge) 68px;
+  }
+
+  .art__title {
+    font-size: var(--display-1);
+    line-height: var(--display-1-line);
+  }
+
+  .wall {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 64px;
+    align-items: start;
+    margin-top: 60px;
+  }
+
+  .wall--tablet,
+  .wall--phone {
+    display: none;
+  }
+
+  .wall__column {
+    display: flex;
+    flex-direction: column;
+    gap: 47px;
+  }
+
+  .piece__print {
+    width: calc(var(--scale) * 100%);
+    rotate: var(--tilt);
+    box-shadow: var(--shadow-art);
+  }
+
+  .piece figcaption {
+    margin-top: 16px;
+  }
+
+  .piece__title {
+    font-size: var(--display-4);
+    line-height: var(--display-4-line);
+  }
+
+  .piece__medium {
+    margin-top: 4px;
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+    color: var(--ink-80);
+  }
+
+  .piece__award {
+    margin-top: 3px;
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+    color: var(--ink-60);
+  }
+
+  @media (max-width: 1023px) {
+    .wall--desktop {
+      display: none;
+    }
+
+    .wall--tablet {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 36px;
+    }
+
+    .wall__column {
+      gap: 48px;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .art {
+      padding: 24px var(--edge) 50px;
+    }
+
+    .wall {
+      margin-top: 36px;
+    }
+
+    .wall--tablet {
+      display: none;
+    }
+
+    .wall--phone {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 18px;
+    }
+
+    .wall__column {
+      gap: 30px;
+    }
+  }
+</style>

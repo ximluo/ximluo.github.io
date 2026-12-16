@@ -1,0 +1,158 @@
+---
+import Media from "./Media.astro"
+import {
+  heroAlt,
+  heroHeads,
+  heroLayouts,
+  heroStates,
+  wideHeadRadius,
+  widestHeadRadius,
+} from "../lib/hero"
+import { seedSprites } from "../lib/seeds"
+
+/* The name render is the page's picture. The blown state waits in a template, so nothing of it
+   downloads until src/scripts/hero.ts clones it once the page is idle. */
+const sprites = await seedSprites()
+---
+
+<div
+  class="hero"
+  data-hero
+  data-heads={JSON.stringify(heroHeads)}
+  data-wide-head={wideHeadRadius}
+  data-widest-head={widestHeadRadius}
+>
+  <div class="hero__stage">
+    <Media
+      class="hero__picture"
+      layouts={heroLayouts}
+      alt={heroAlt}
+      loading="eager"
+      fetchpriority="high"
+    />
+    {Object.entries(heroStates).map(([state, layouts]) => (
+      <template data-state={state}>
+        <Media
+          class="hero__picture hero__state"
+          layouts={layouts}
+          alt=""
+          loading="eager"
+          fetchpriority="low"
+        />
+      </template>
+    ))}
+  </div>
+  <div class="hero__air" aria-hidden="true" data-sprites={JSON.stringify(sprites)}></div>
+  <button class="hero__blow" type="button" aria-label="Blow the dandelion" hidden></button>
+</div>
+
+<script src="../scripts/hero.ts"></script>
+
+<style>
+  /* Each layout shows part of a taller render: the frame's hero height and the render's offset inside it.
+     Below the picture, the wall continues: a gradient into the wall colour. */
+  .hero {
+    --offset: -25%;
+    --fade: 25%;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    aspect-ratio: 1440 / 600;
+    max-height: 600px;
+  }
+
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--fade);
+    background: linear-gradient(transparent, var(--wall));
+    pointer-events: none;
+  }
+
+  .hero__stage {
+    position: absolute;
+    top: var(--offset);
+    left: 50%;
+    width: min(100%, 1440px);
+    translate: -50% 0;
+  }
+
+  .hero__picture :global(img) {
+    height: auto;
+  }
+
+  /* The blown render lies exactly over the name render and fades in and out above it; the script sets
+     how long each fade takes. */
+  .hero__state {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--state-fade, 0ms) var(--state-ease, linear);
+  }
+
+  .hero__state[data-shown] {
+    opacity: 1;
+  }
+
+  /* Loose seeds fly over the whole hero, not only the render, and sink under the fade at its foot. */
+  .hero__air {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .hero__air :global(img) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    will-change: transform, opacity;
+  }
+
+  /* The head is the button; the script lays it over the head from the render's geometry. */
+  .hero__blow {
+    position: absolute;
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .hero__blow:focus-visible {
+    outline-offset: 2px;
+  }
+
+  /* Wider than the frame, the render stays at its own size and its sides fade into the wall. */
+  @media (min-width: 1441px) {
+    .hero__picture {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 160px,
+        #000 calc(100% - 160px),
+        transparent
+      );
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .hero {
+      --offset: calc(-60 / 830 * 100%);
+      --fade: calc(70 / 830 * 100%);
+      aspect-ratio: 834 / 830;
+      max-height: none;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .hero {
+      --offset: calc(-220 / 460 * 100%);
+      --fade: 25%;
+      aspect-ratio: 390 / 460;
+    }
+  }
+</style>

@@ -21,13 +21,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run build
+      - run: npm run verify
       - run: test -f dist/CNAME && test -f dist/404.html && test -f dist/index.html
-      - run: test -f dist/about.html && test -f dist/art.html && test -f dist/art/index.html && test -f dist/painterly.html && test -f dist/art/photo-12.html && test -f dist/sitemap.xml
+      - run: test -f dist/work.html && test -f dist/about.html && test -f dist/art.html && test -f dist/explorations.html && test -f dist/painterly.html && test -f dist/art/photo-12.html && test -f dist/sitemap-index.xml
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

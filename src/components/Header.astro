@@ -1,0 +1,128 @@
+---
+import { sections, site, type Section } from "../content/site"
+import { pagePath } from "../lib/paths"
+
+interface Props {
+  current?: Section | undefined
+  /** Home, Work and About put the name on the 72px grid; Art and the project pages put it at the frame
+      edge. */
+  align: "grid" | "edge"
+}
+
+const { current, align } = Astro.props
+const path = pagePath(Astro.url)
+---
+
+<header class:list={["header frame", `header--${align}`]}>
+  <a class="header__name" href="/">
+    {site.name}
+  </a>
+  <nav aria-label="Sections">
+    <ul class="header__nav">
+      {sections.map(({ id, label, href }) => (
+        <li>
+          <a
+            class="header__link"
+            href={href}
+            aria-current={id === current ? (path === href ? "page" : "true") : undefined}
+          >
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</header>
+
+<style>
+  .header {
+    --name-x: var(--grid);
+    --name-y: 17px;
+    --nav-y: 20px;
+    --target: 44px;
+    /* Where the current item's underline is drawn: where text-decoration with a 0.22em offset drew it. */
+    --underline-y: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    height: 60px;
+    padding-inline: var(--name-x) var(--grid);
+  }
+
+  .header--edge {
+    --name-x: var(--edge);
+  }
+
+  .header__name,
+  .header__link {
+    display: block;
+    padding-block: calc((var(--target) - 1lh) / 2);
+  }
+
+  .header__name {
+    margin-top: calc(var(--name-y) - (var(--target) - 1lh) / 2);
+    font-family: var(--display);
+    font-weight: 300;
+    font-size: var(--display-4);
+    line-height: var(--display-4-line);
+  }
+
+  /* Between pages the name and the nav hold still, or slide when the page puts the name on another
+     margin; the underline slides to the new section. See src/styles/transitions.css. */
+  .header__name {
+    view-transition-name: site-name;
+  }
+
+  /* 25px rather than the frames' 24: Figma rounds each word's box up to whole pixels. */
+  .header__nav {
+    display: flex;
+    gap: 25px;
+    view-transition-name: site-nav;
+  }
+
+  .header__link {
+    position: relative;
+    margin-top: calc(var(--nav-y) - (var(--target) - 1lh) / 2);
+    font-size: var(--text-2);
+    line-height: var(--text-2-line);
+    color: var(--ink-75);
+  }
+
+  .header__link[aria-current] {
+    color: var(--ink);
+  }
+
+  .header__link[aria-current]::after {
+    content: "";
+    position: absolute;
+    top: var(--underline-y);
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: currentColor;
+    view-transition-name: nav-underline;
+  }
+
+  @media (hover: hover) {
+    .header__link:hover {
+      color: var(--ink);
+    }
+  }
+
+  @media (max-width: 599px) {
+    .header {
+      --name-y: 16px;
+      --underline-y: 31px;
+      height: 56px;
+    }
+
+    .header__nav {
+      gap: 16px;
+    }
+
+    .header--edge {
+      --name-y: 12px;
+      --nav-y: 16px;
+    }
+  }
+</style>

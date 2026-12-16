@@ -1,99 +1,179 @@
 # ximingluo.com
 
-![The home screen: the list of projects down the left, the current one playing on the right](.github/screenshot.png)
+Ximing Luo's portfolio: a dandelion hero on Home, a Work page of engraved prints that turn to colour on
+hover, a page per project, About and Art. It is a static site built with [Astro](https://astro.build),
+TypeScript in strict mode and hand-written CSS. Every page is plain HTML that reads with JavaScript off; a
+few small scripts add the hero's motion, the Work index, the moving pictures, copying the email address,
+prefetching and analytics, and page transitions are CSS. Live at [ximingluo.com](https://ximingluo.com).
 
-Ximing Luo's portfolio, presented as a film reel: a list of projects down the left, a player
-that shows the current one, docked project pages, and a draggable wall of artworks. Live at
-[ximingluo.com](https://ximingluo.com).
+## Running it
 
-## Stack
+Node 22.23.4 or later (the `engines` field in `package.json`). CI builds on Node 26, the version in
+`.nvmrc`.
 
-- [Vite](https://vite.dev), [React 19](https://react.dev) and TypeScript in strict mode
-- Plain CSS, kept in `src/styles` (the design lives there; nothing is generated)
-- WebGL2 for the artwork wall and the ink field over the Home and About frames; 2D canvas for the grain and
-  the code-glyph hero
-- Self-hosted type: Gambetta, Monsieur La Doulaise, B612 Mono, League Gothic and Literata (licences sit beside the files in
-  `public/media/fonts`)
-- No other runtime dependencies
+| Command           | What it does                                                                    |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `npm ci`          | Installs the exact dependencies in `package-lock.json`                          |
+| `npm run dev`     | Development server with live reload                                             |
+| `npm run build`   | `npm run check`, then the static build into `dist/`                             |
+| `npm run preview` | Serves `dist/` as the host would                                                |
+| `npm run check`   | `astro check` for the site, then `tsc -p scripts` for the build tools           |
+| `npm run lint`    | ESLint: TypeScript, Astro and accessibility rules                               |
+| `npm run format`  | Prettier over the source; `npm run format:check` only reports                   |
+| `npm run budget`  | Size budgets for the built site (see Performance budgets below)                 |
+| `npm run links`   | Checks every internal link, picture, fragment and redirect in `dist/`, offline  |
+| `npm run verify`  | Lint, format check, check, build, budget and links, in that order; CI runs this |
+| `npm run engrave` | Renders the black and white engravings (see Pictures below)                     |
+| `npm run grade`   | Grades a hero render to the mockup's colour (see Pictures below)                |
 
-## Scripts
-
-| Command             | What it does                                                                  |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `npm run dev`       | Development server with hot reload on :5173                                   |
-| `npm run build`     | Type-checks, builds into `dist/`, then prerenders every route and the sitemap |
-| `npm run preview`   | Serves `dist/` on :4173                                                       |
-| `npm run typecheck` | `tsc --noEmit` for the site, then for the build script (`tsconfig.node.json`) |
-| `npm run lint`      | ESLint (TypeScript, React hooks, Prettier compatibility)                      |
-| `npm run format`    | Prettier over the source                                                      |
+Run `npm run verify` before pushing. It stops at the first step that fails.
 
 ## How it is put together
 
 ```
 src/
-  main.tsx, App.tsx       entry and the page, in the order the stylesheet layers it
-  paths.ts                the site's paths, shared by the router and the prerender step
-  data/                   the content (see below) and the catalogue built from it
-  components/             one component per piece of the page; markup only, content from the store
-  reel/                   the typed sequences that drive the site: player, project pane, wall, phone sheet,
-                          keyboard, startup. They write to one store React renders from and animate the
-                          elements the components register.
-  film/                   grain, cursor and timecode loop; the split cut; tweens; the page tint (and the old
-                          leader, which no longer plays)
-  wall/                   the WebGL wall and the canvas effects
-  gl/                     shared WebGL2 plumbing (context, loop, pointer) and the ink field; `tracer.ts` is unused
-  styles/                 fonts, project pages, core, layout, wall
-public/                   static files served as they are: icons, `404.html`, `echoes.pdf`, `media/`
-scripts/prerender.ts      runs after the build: one HTML file per route, each with its own head, plus the sitemap
+  content/      Everything the pages say, as typed data: site.ts (name, contact, Home rows), work.ts (the
+                Work prints and index lines, whose order the Next links follow), projects.ts (project
+                pages), explorations.ts, about.ts, art.ts, redirects.ts (old addresses), types.ts
+  pages/        One file per route: index, work, about, art, explorations, 404, and [project].astro, which
+                builds a page for each entry in projects.ts
+  layouts/      Base.astro (head, header, footer, the shared script) and Project.astro (the project column)
+  components/   Hero, HomeRow, Print, WorkIndex, Figure, Facts, Header, Footer, Next and the rest. Media.astro
+                writes every <picture>: AVIF and WebP at several widths, with fixed dimensions, and a
+                moving picture as its still with the clip held back
+  lib/          Build-time helpers: pictures.ts (srcsets through astro:assets), hero.ts (the hero renders
+                and head geometry), seeds.ts (seed sprites), paths.ts, youtube.ts
+  scripts/      Browser modules, each loaded only by the page that uses it:
+                  site.ts        every page: copy-email.ts, prefetch.ts, analytics.ts
+                  hero.ts        Home: the blow, loading the blown render
+                  seeds.ts       Home: the loose seeds and their animation loop
+                  work.ts        Work: colour pictures fetched when idle, the iPad index cycle
+                  motion.ts      pages with a moving picture: lays each clip over its still
+                  video.ts       Explorations: swaps a video poster for the player when pressed
+                  page.ts        shared: run after load when idle, reduced motion
+  styles/       tokens.css (colours, type, spacing, timings), base.css, transitions.css
+  assets/       Source pictures, optimised at build time. Engravings and graded hero renders are
+                committed, so the build does not make them
+scripts/        Build tools, run with plain `node` (Node strips the TypeScript types): engrave.ts and
+                engrave.config.ts, grade.ts, budget.ts, check-links.ts, dist.ts (shared by the last two)
+public/         Served as they are: CNAME, icons, the web manifest, robots.txt, og.jpg, echoes.pdf
 ```
 
-Timing and gestures are deliberate (stepped tweens at film-like frame rates, swipe and wheel thresholds), so
-changes to `src/reel` and `src/film` should be checked against the live site at both desktop and phone widths.
+`echoes.pdf` stays at the site root on purpose; its address is printed in places.
 
-## Content
+### Behaviour
 
-Everything shown comes from `src/data`:
+Each behaviour is an addition to a page that already works without it.
 
-- `work.ts`: the projects. Each entry has an `id`, a `section` (`selected`, `graphics`, `software`,
-  `experiments`, `research`), the list `label` and `meta`, `title`, `sub`, `tagline`, `year`, `tags`, optional
-  `links`, a `summary`, a `hero` and `thumb`, and the story `blocks`: `{ p }` paragraphs, `{ h }` headings,
-  `{ img, w, h, cap }` figures, `{ row: [...] }` images side by side, `{ embed }` video, `{ live, poster }`
-  click-to-load demos and `{ link, cap }` documents. Paragraphs accept `[text](url)` links and `**bold**`.
-- `art.ts`: the pieces on the wall, in wall order (`photo-N` ids).
-- `experience.ts`, `about.ts`: the About page. `recognition.ts`: awards, exhibitions, fellowships; `works`
-  links an item to project or piece ids, `top` puts it in Highlights, `early` folds it under Earlier.
-- `tints.json`: the average colour of each thumbnail, keyed by its path, for the page light.
-- `types.ts` describes all of it, so a typo in an entry fails `npm run build`.
+- **Home hero.** The name render loads with the page. The blown render sits in a `<template>` element
+  and the seed sprites in a data attribute; `hero.ts` fetches them only after the page has loaded and is
+  idle. A mouse moving through the hero pushes the loose seeds and shakes a few off the head. The head is
+  a button ("Blow the dandelion"): a click, tap or Enter blows it bare and it grows back in about 5.5
+  seconds. `seeds.ts` runs one `requestAnimationFrame` loop that changes only `transform` and `opacity`,
+  and stops when no seed is in the air, when the hero is scrolled away and when the tab is hidden. A blow
+  that is scrolled away or hidden ends at once: its seeds leave the air and the head is whole again. With
+  reduced motion nothing moves by itself, the button only fades to the blown render and back, and only
+  the blown render is fetched; the sprites follow if motion is allowed again.
+- **Work.** The colour pictures are written inside `<noscript>`, so without JavaScript the browser shows
+  them as before. With JavaScript, `work.ts` puts them in the page once it is idle on a screen that can
+  hover (or sooner, at the first pointer movement there), so they are ready before anyone hovers. A touch
+  never shows them, so on a touch screen only keyboard focus fetches them. A print without a colour
+  picture in `work.ts` (Relight) stays an engraving and fetches nothing. Between 600 and 1023 px the
+  index moves to the next line every 3 seconds, and pauses off screen, in a hidden tab, under reduced
+  motion and while a line has the pointer or focus.
+- **Moving pictures.** A clip (an animated AVIF, on the Biome Simulator page) opens as its still, a WebP
+  of its first frame. Once the page has loaded, `motion.ts` fetches each clip as its picture comes within
+  half a screen and lays it over the still when its first frame is decoded. Under reduced motion the
+  still stays. Without JavaScript the clip is read from a `<noscript>` over the still.
+- **Page transitions.** Cross-document view transitions, declared in `transitions.css`: a 160 ms
+  crossfade, the header name and nav held in place (the name slides between the 72 px and 40 px
+  margins), the section underline sliding to its new item, and a Work picture growing into its project's
+  hero. Each project picture carries `view-transition-name: project-<id>`; on Work an index line's
+  picture only carries it while it shows. Reduced motion turns transitions off.
+- **Prefetch.** Speculation rules prefetch same-origin pages on a moderate signal (a short hover).
+  Browsers without them get a `<link rel="prefetch">` on the first hover, focus or touch of a link.
+  Nothing is prefetched with Save-Data on, and never external links or `mailto:`.
+- **Analytics.** Google Analytics (`G-1QHSNH5G8L`) loads after the page is idle, never on localhost and
+  never with Do Not Track or Global Privacy Control on. Clicks send `project_card_click` (`project_id`,
+  `project_name`, `ui_region`) and `external_link_click` (`link_url`, `ui_region`), as the previous site
+  did.
+- **Email.** Clicking Email copies the address and shows "Copied" for 1.2 seconds. Without the
+  clipboard, or if copying is refused, the `mailto:` link opens the mail app.
+- **Videos.** A video poster is a link to the video. Pressed, it becomes a `youtube-nocookie.com`
+  player of the same size; nothing from YouTube loads before that.
 
-Media paths are relative to `public/media`: project images under `media/img/<project>/`, list thumbnails as
-`media/cat/<id>.jpg` (around 520px wide), documents under `media/doc/`. To add a project: write its entry in
-`work.ts`, add its images and thumbnail, and add a tint for the thumbnail. To add an artwork: an entry in
-`art.ts` with a `hero` and a `thumb`.
+## Adding a project
 
-`echoes.pdf` stays at the site root on purpose; the address is printed in places.
+1. Put the colour picture in `src/assets/work/<id>.png` (or `.jpg`) and the page's pictures in
+   `src/assets/projects/<id>/`.
+2. Add a `print("<id>", "<file>", { local, global })` line to `scripts/engrave.config.ts` and run
+   `npm run engrave -- <id>`. It writes `src/assets/work/<id>.ink.png`; commit it. Higher `local` brings
+   out fine detail, higher `global` follows the picture's overall light and dark.
+3. Add the Work entry to `src/content/work.ts`, under `prints` or `index`, with `id: "<id>"`, the title,
+   the one-line description, both pictures and the alt text.
+4. Add the page to `src/content/projects.ts`, with the same `id`; it is the page's address. The Next link
+   at the foot of each page leads to the following page in Work's order, the prints and then the index
+   lines, and the build stops if Work names an id that has no page.
+5. Run `npm run verify`. The link check fails if a page or picture is missing.
 
-## Routes
+An address that no longer has a page goes in `src/content/redirects.ts`, with where it should now lead.
 
-The site is one page and routes by path. Every route is also a real file: the build ends with
-`scripts/prerender.ts`, which copies `dist/index.html` once per route with its own title, description and
-preview image, so GitHub Pages answers each address directly and a shared link previews the page it points to.
+## Pictures
 
-| URL               | Opens                                                     |
-| ----------------- | --------------------------------------------------------- |
-| `/<id>`           | A project page (`/about` too; `/recognition` opens About) |
-| `/art`            | The artwork wall                                          |
-| `/art/<photo-id>` | A piece, enlarged over the wall                           |
-| `/index`          | The player with every section unfolded                    |
+Astro turns every picture in `src/assets` into AVIF and WebP at the widths each component asks for, with a
+JPEG fallback, at build time. A component's widest width is the most it serves; a source narrower than
+that is served at its own width instead, never scaled up. Only the moving clips, already animated AVIF,
+are served as they are, with a WebP of their first frame as the still.
 
-The name at the top left returns to the Home card. Links of the old shape
-(`/?open=<id>`, `/?art=<id>`, `/?about`) still work: the address is rewritten to the path once the site is up.
+- **Engravings.** `npm run engrave` renders the black and white prints of Work and the bands behind the
+  Home rows from the colour sources, with the engraving filter from the Figma mockup (`scripts/engrave.ts`;
+  the same input gives the same bytes). Each output's size and tone are in `scripts/engrave.config.ts`,
+  and a `crop`, a rectangle of the source in its pixels, when a print shows only part of its picture.
+  `npm run engrave -- <text>` renders only the entries whose id contains the text.
+- **Hero grade.** The hero renders come from a Blender scene that is not in this repository.
+  `npm run grade -- <wide|tablet|phone> <raw render> src/assets/hero/<layout>-<state>.jpg` gives a raw
+  render the mockup's colour grade and reports whether its edges match the page background of that
+  layout; it fails if they are more than 2 levels apart. There are three layouts (wide 3200 x 2000,
+  tablet 1668 x 2223, phone 780 x 1688) and two states (`name`, `blown`).
+- **Hero geometry and seeds.** `src/assets/hero/geometry.json` gives the head's centre and radius in each
+  render, which place the button and the seeds. `src/assets/seeds/` holds the twelve loose seed sprites and
+  `seeds.json` their sizes, pivots and scale. Both come from the same Blender scene; regenerate them
+  whenever the hero is re-rendered.
 
-Links to the site before 2026 (`/portfolio/<id>`, `/creative`) and paths with a trailing slash are redirected
-by `public/404.html`, which GitHub Pages serves for any unknown path.
+## Performance budgets
+
+`npm run budget` reads `dist/` after a build and fails if any page is over:
+
+| What                                        | Budget             |
+| ------------------------------------------- | ------------------ |
+| Own JavaScript per page, gzipped            | 10 KB              |
+| CSS per page, gzipped                       | 20 KB              |
+| Home first load, 1440 px wide at 2x         | 450 KB transferred |
+| Home first load, 390 px wide at 3x          | 450 KB transferred |
+| Pictures per page, at each of those screens | 2 MB               |
+| Any single picture file                     | 700 KB             |
+
+Own JavaScript counts inline scripts and every module a page loads, following its imports; Google's
+analytics script is not counted, the code that loads it is. Home's first load is the gzipped HTML (CSS is
+inline), the preloaded fonts, the page's modules, the hero picture and the three row bands, which are on
+the first screen at both sizes. Each picture is the file the browser picks: the first source (for the
+hero, preload link) whose media query matches the width, its `sizes` slot width times the pixel ratio,
+then the smallest candidate at least that wide, or the widest. A page's pictures are every distinct file
+it can fetch at that screen, picked the same way: every `<picture>` and lone `<img>`, those inside
+`<noscript>` and `<template>` included, the moving clips and the seed sprites. Pictures that CSS hides at
+that width count too, so the figure is an upper bound. The script prints every measurement, so a change
+in size shows up even when it stays within budget. The targets behind these numbers are Lighthouse 95 or
+more on a throttled phone, accessibility 100 and no layout shift.
 
 ## Deploy
 
-Pushing to `main` runs `.github/workflows/deploy.yml`: it installs, lints, builds and publishes `dist/` to
-GitHub Pages, which serves it at ximingluo.com (the custom domain is set in the repository's Pages settings;
-`public/CNAME` is kept as a belt and braces). `gh run watch` follows a deploy; the workflow can also be started
-by hand from the Actions tab.
+Pushing to `main` runs `.github/workflows/deploy.yml`. It installs with `npm ci` on the Node version in
+`.nvmrc`, runs `npm run verify`, checks that the key files exist in `dist/`, and publishes `dist/` to
+GitHub Pages, which serves it at ximingluo.com. The custom domain is set in the repository's
+Pages settings, and `public/CNAME` repeats it. Nothing is deployed if any step fails. `gh run watch`
+follows a deploy, and the workflow can also be started by hand from the Actions tab.
+
+Pages are built as one HTML file each (`about.html`), so GitHub Pages answers `/about` without a trailing
+slash. Old addresses are small redirect pages from `src/content/redirects.ts`; the 404 page forwards
+addresses from earlier versions of the site (`/portfolio/<id>`, `/creative`, trailing slashes), only ever
+to a path on this site, and Home forwards the old `/?open=<id>`, `/?art` and `/?about` links.

@@ -1,0 +1,37 @@
+---
+import type { Line } from "../content/types"
+
+interface Props {
+  line: Line
+  /** Shows the link's words without the link, inside something that is already one control. */
+  plain?: boolean
+}
+
+const { line, plain = false } = Astro.props
+const { text, link } = line
+---
+
+{text}
+{link && " "}
+{link &&
+  (plain ? (
+    <span class:list={["underline", { accent: link.accent }]}>{link.label}</span>
+  ) : (
+    <a class:list={["line-link underline", { accent: link.accent }]} href={link.href}>
+      {link.label}
+    </a>
+  ))}
+
+<style>
+  /* Sits above a card's whole-card link, so both stay clickable. */
+  .line-link {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (max-width: 599px) {
+    .line-link {
+      padding-block: calc((44px - 1lh) / 2);
+    }
+  }
+</style>

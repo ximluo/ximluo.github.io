@@ -1,0 +1,159 @@
+---
+import { projects } from "../content/projects"
+import { redirects } from "../content/redirects"
+import { sections } from "../content/site"
+import Base from "../layouts/Base.astro"
+import { seedSprite } from "../lib/seeds"
+
+/* Every single-segment address that answers, so /portfolio/<id> from the first site can be forwarded. */
+const known = [
+  ...sections.map(({ href }) => href),
+  ...projects.map(({ id }) => `/${id}`),
+  "/explorations",
+  ...Object.keys(redirects),
+]
+  .filter((path) => /^\/[a-z0-9-]+$/.test(path))
+  .map((path) => path.slice(1))
+
+/* One loose seed from the Home hero crosses the page; an upright one reads best on its own. */
+const seed = await seedSprite(6, "webp")
+---
+
+<Base title="Not found" description="This page doesn’t exist." header={{ align: "edge" }} noindex>
+  <Fragment slot="head">
+    {/* Addresses from earlier versions of the site land on the page they meant; the rest stay here.
+         A path that starts with two slashes (or a backslash, which browsers read as one) names another
+         host, so it is cut to one slash, and nothing that is not a path on this site is followed. */}
+    <script is:inline define:vars={{ known }}>
+      const full = location.pathname
+      const path = full.replace(/^[/\\]+/, "/").replace(/\/+$/, "") || "/"
+      const old = path.match(/^\/portfolio\/([a-z0-9-]+)$/)
+      const to =
+        path === "/portfolio"
+          ? "/work"
+          : old && known.includes(old[1])
+            ? `/${old[1]}`
+            : path === "/creative" || /^\/photo-\d+$/.test(path)
+              ? "/art"
+              : path !== full
+                ? path + location.search + location.hash
+                : null
+      if (to && /^\/(?![/\\])/.test(to)) location.replace(to)
+    </script>
+  </Fragment>
+
+  <div class="missing frame">
+    <h1 class="missing__line">This page doesn’t exist.</h1>
+    <a class="missing__home" href="/">
+      <span class="label">Back to</span> <span class="missing__title">Home</span>
+    </a>
+  </div>
+  <div class="drift" aria-hidden="true">
+    <div class="drift__path">
+      <img
+        class="drift__seed"
+        src={seed.src}
+        width={seed.width}
+        height={seed.height}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+  </div>
+</Base>
+
+<style>
+  .missing {
+    padding: 26px var(--edge) 50px 150px;
+  }
+
+  .missing__line {
+    font-size: var(--display-2);
+    line-height: var(--display-2-line);
+  }
+
+  .missing__home {
+    display: flex;
+    width: fit-content;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 42px;
+  }
+
+  /* The seed crosses from right to left in a straight line while it rises, sinks and turns a little;
+     the two movements run on separate elements so each keeps its own pace. */
+  .drift {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .drift__path {
+    position: absolute;
+    top: 38%;
+    left: 100%;
+    animation: cross 46s linear infinite;
+  }
+
+  .drift__seed {
+    width: 96px;
+    max-width: none;
+    height: auto;
+    animation: sway 9s ease-in-out infinite alternate;
+  }
+
+  @keyframes cross {
+    from {
+      transform: translateX(0);
+      opacity: 0;
+    }
+    6%,
+    90% {
+      opacity: 0.9;
+    }
+    to {
+      transform: translateX(calc(-100vw - 140px));
+      opacity: 0;
+    }
+  }
+
+  @keyframes sway {
+    from {
+      transform: translateY(-28px) rotate(-7deg);
+    }
+    to {
+      transform: translateY(34px) rotate(6deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .drift {
+      display: none;
+    }
+  }
+
+  .missing__title {
+    font-family: var(--display);
+    font-weight: 300;
+    font-size: var(--display-3);
+    line-height: var(--display-3-line);
+  }
+
+  @media (max-width: 1023px) {
+    .missing {
+      padding-left: var(--edge);
+    }
+  }
+
+  @media (max-width: 599px) {
+    .missing {
+      padding-top: 10px;
+    }
+
+    .drift__seed {
+      width: 64px;
+    }
+  }
+</style>

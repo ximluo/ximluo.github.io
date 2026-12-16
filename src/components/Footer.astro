@@ -1,0 +1,72 @@
+---
+import { contact, site } from "../content/site"
+---
+
+<footer class="footer frame">
+  <div class="footer__inner">
+    <ul class="footer__links">
+      {contact.map(({ label, href }) => (
+        <li>
+          <a class="footer__link underline" href={href}>
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="visually-hidden" role="status" data-copy-status></p>
+    <p class="footer__name">{site.name}</p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding-inline: var(--edge);
+  }
+
+  .footer__inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    min-height: 90px;
+    padding-top: 19px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .footer__links {
+    display: flex;
+    gap: 22px;
+  }
+
+  .footer__link {
+    display: block;
+    font-size: var(--text-2);
+    line-height: var(--text-2-line);
+    white-space: nowrap;
+  }
+
+  .footer__name {
+    font-size: var(--text-2);
+    line-height: var(--text-2-line);
+    color: var(--ink-60);
+  }
+
+  @media (hover: hover) {
+    .footer__link:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .footer__name {
+      font-size: var(--text-3);
+      line-height: var(--text-3-line);
+    }
+  }
+
+  @media (max-width: 599px) {
+    .footer__link {
+      padding-block: calc((44px - 1lh) / 2);
+      margin-block: calc((1lh - 44px) / 2);
+    }
+  }
+</style>

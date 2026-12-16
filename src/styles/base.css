@@ -1,0 +1,105 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* A page shorter than the window still ends with the footer at the window's foot: the main part takes up
+   the room left over. Taller pages are unchanged. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--wall);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: var(--text-2);
+  line-height: var(--text-2-line);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+main {
+  flex-grow: 1;
+}
+
+img,
+picture,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 300;
+  font-size: inherit;
+  line-height: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* The underline the frames draw under links: 1px, clear of the descenders. */
+.underline {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+.accent {
+  color: var(--cobalt);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The page frame: everything but the Home hero stays 1440px wide at most and centred. */
+.frame {
+  width: 100%;
+  max-width: var(--frame);
+  margin-inline: auto;
+}
+
+/* The small grey label above a group: "How it works", "References", "Next". */
+.label {
+  font-family: var(--text);
+  font-weight: 400;
+  font-size: var(--text-3);
+  line-height: var(--text-3-line);
+  color: var(--ink-60);
+}

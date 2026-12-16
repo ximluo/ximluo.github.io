@@ -1,0 +1,122 @@
+---
+import { about } from "../content/about"
+import Base from "../layouts/Base.astro"
+---
+
+<Base title="About" description={about.bio} header={{ current: "about", align: "grid" }}>
+  <div class="about frame">
+    <h1 class="visually-hidden">About</h1>
+    <p class="about__bio">{about.bio}</p>
+    {about.columns.map((groups) => (
+      <div class="about__column">
+        {groups.map(({ label, items }) => (
+          <section class="about__group">
+            <h2 class="about__label">{label}</h2>
+            <ul>
+              {items.map(({ name, rest }) => (
+                <li class="about__item">
+                  <span class="about__name">{name}</span>
+                  {rest}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    ))}
+  </div>
+</Base>
+
+<style>
+  /* Desktop: the bio on the left, then two quiet columns that end at the right margin. */
+  .about {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 416fr) minmax(0, 134fr) minmax(0, 361fr) minmax(0, 24fr)
+      minmax(0, 361fr);
+    align-items: start;
+    padding: 44px var(--grid) 50px;
+  }
+
+  .about__bio {
+    font-size: var(--text-1);
+    line-height: var(--text-1-line);
+  }
+
+  .about__column {
+    grid-column: 3;
+    padding-top: 4px;
+  }
+
+  .about__column + .about__column {
+    grid-column: 5;
+  }
+
+  .about__group + .about__group {
+    margin-top: 22px;
+  }
+
+  .about__label {
+    font-family: var(--text);
+    font-weight: 400;
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+    color: var(--ink-60);
+  }
+
+  .about__label + ul {
+    margin-top: 6px;
+  }
+
+  .about__item {
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+    color: var(--ink-60);
+  }
+
+  .about__item + .about__item {
+    margin-top: 2px;
+  }
+
+  .about__name {
+    color: var(--ink);
+  }
+
+  /* Tablet: the bio across the top, the two columns under it. */
+  @media (max-width: 1023px) {
+    .about {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: var(--gutter);
+      padding-bottom: 42px;
+    }
+
+    .about__bio {
+      grid-column: 1 / -1;
+    }
+
+    .about__column {
+      grid-column: 1;
+      padding-top: 36px;
+    }
+
+    .about__column + .about__column {
+      grid-column: 2;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .about {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 24px var(--grid) 32px;
+    }
+
+    .about__column {
+      padding-top: 32px;
+    }
+
+    .about__column + .about__column {
+      grid-column: 1;
+      padding-top: 22px;
+    }
+  }
+</style>

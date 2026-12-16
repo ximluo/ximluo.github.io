@@ -1,0 +1,66 @@
+---
+import type { GetStaticPaths } from "astro"
+import Facts from "../components/Facts.astro"
+import Figure from "../components/Figure.astro"
+import ProjectIntro from "../components/ProjectIntro.astro"
+import { projects, type Project as ProjectContent } from "../content/projects"
+import Project from "../layouts/Project.astro"
+import { pictureTransition } from "../lib/paths"
+
+export const getStaticPaths = (() =>
+  projects.map((project) => ({
+    params: { project: project.id },
+    props: { project },
+  }))) satisfies GetStaticPaths
+
+interface Props {
+  project: ProjectContent
+}
+
+const { id, title, award, lead, stack, links, hero, rows, figures, references, credits } =
+  Astro.props.project
+---
+
+<Project title={title} description={lead}>
+  <ProjectIntro title={title} award={award} lead={lead} stack={stack} links={links} />
+  <Figure figure={hero} hero transitionName={pictureTransition(id)} />
+  {rows && <Facts label={rows.label} facts={rows.facts} />}
+  {figures.map((figure) => (
+    <Figure figure={figure} />
+  ))}
+  {references.length > 0 && (
+    <section class="references">
+      <h2 class="label">References</h2>
+      <ul class="references__list">
+        {references.map((reference) => (
+          <li>{reference}</li>
+        ))}
+      </ul>
+    </section>
+  )}
+  {credits && <p class="credits">{credits}</p>}
+</Project>
+
+<style>
+  .references__list {
+    max-width: 720px;
+    display: grid;
+    gap: 3px;
+    margin-top: 5px;
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+    color: var(--ink-70);
+  }
+
+  .credits {
+    font-size: var(--text-3);
+    line-height: var(--text-3-line);
+    color: var(--ink-60);
+  }
+
+  @media (max-width: 1023px) {
+    .references__list {
+      max-width: none;
+    }
+  }
+</style>

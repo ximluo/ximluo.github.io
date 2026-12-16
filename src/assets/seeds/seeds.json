@@ -1,0 +1,125 @@
+{
+  "note": "Pivot is the bead, where the beak meets the pappus. heroScale: hero pixels in the 3200 px wide master per sprite pixel, at the depth the seed flew in the render. Colours are graded for the wall #E6E3E2.",
+  "seeds": [
+    {
+      "file": "seed-01.png",
+      "width": 300,
+      "height": 198,
+      "pivot": {
+        "x": 202.7,
+        "y": 111.7
+      },
+      "heroScale": 0.7205
+    },
+    {
+      "file": "seed-02.png",
+      "width": 300,
+      "height": 257,
+      "pivot": {
+        "x": 178.1,
+        "y": 134.4
+      },
+      "heroScale": 0.6599
+    },
+    {
+      "file": "seed-03.png",
+      "width": 272,
+      "height": 300,
+      "pivot": {
+        "x": 158.6,
+        "y": 130.7
+      },
+      "heroScale": 0.7215
+    },
+    {
+      "file": "seed-04.png",
+      "width": 238,
+      "height": 300,
+      "pivot": {
+        "x": 115.9,
+        "y": 125.2
+      },
+      "heroScale": 0.633
+    },
+    {
+      "file": "seed-05.png",
+      "width": 206,
+      "height": 300,
+      "pivot": {
+        "x": 81.2,
+        "y": 121.7
+      },
+      "heroScale": 0.6847
+    },
+    {
+      "file": "seed-06.png",
+      "width": 211,
+      "height": 300,
+      "pivot": {
+        "x": 94.1,
+        "y": 95.7
+      },
+      "heroScale": 0.7377
+    },
+    {
+      "file": "seed-07.png",
+      "width": 200,
+      "height": 300,
+      "pivot": {
+        "x": 110.1,
+        "y": 120.4
+      },
+      "heroScale": 0.6655
+    },
+    {
+      "file": "seed-08.png",
+      "width": 194,
+      "height": 300,
+      "pivot": {
+        "x": 110,
+        "y": 104.9
+      },
+      "heroScale": 0.7345
+    },
+    {
+      "file": "seed-09.png",
+      "width": 242,
+      "height": 300,
+      "pivot": {
+        "x": 130.4,
+        "y": 126
+      },
+      "heroScale": 0.6913
+    },
+    {
+      "file": "seed-10.png",
+      "width": 276,
+      "height": 300,
+      "pivot": {
+        "x": 138,
+        "y": 115
+      },
+      "heroScale": 0.6555
+    },
+    {
+      "file": "seed-11.png",
+      "width": 234,
+      "height": 300,
+      "pivot": {
+        "x": 123.8,
+        "y": 122.6
+      },
+      "heroScale": 0.6691
+    },
+    {
+      "file": "seed-12.png",
+      "width": 228,
+      "height": 300,
+      "pivot": {
+        "x": 129.4,
+        "y": 137.1
+      },
+      "heroScale": 0.6627
+    }
+  ]
+}

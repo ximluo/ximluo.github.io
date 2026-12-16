@@ -1,6 +1,6 @@
 node_modules/
 dist/
-.vite/
+.astro/
 .DS_Store
 *.local
 npm-debug.log*

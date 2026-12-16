@@ -1,0 +1,120 @@
+---
+import type { ImageMetadata } from "astro"
+import type { HTMLAttributes } from "astro/types"
+import { fallbackSrc, resolveLayouts, type Layout } from "../lib/pictures"
+
+interface Props extends HTMLAttributes<"picture"> {
+  /** One layout, or several for art direction; the first whose media query matches is used. */
+  layouts: readonly Layout[]
+  alt: string
+  /** An animated AVIF of the same clip; the layout's image is its still, for browsers without AVIF. */
+  motion?: ImageMetadata | undefined
+  loading?: "lazy" | "eager"
+  fetchpriority?: "high" | "low" | "auto"
+}
+
+const {
+  layouts,
+  alt,
+  motion,
+  loading = "lazy",
+  fetchpriority,
+  class: className,
+  ...attributes
+} = Astro.props
+const resolved = motion ? [] : await resolveLayouts(layouts)
+const still = layouts.at(-1)
+if (!still) throw new Error("Media needs at least one layout")
+const fallback = await fallbackSrc(still.image, motion ? "webp" : "jpg")
+---
+
+{motion ? (
+  /* A moving picture opens on its still, so the clip never holds up the page. Once the page has
+     loaded, src/scripts/motion.ts lays the clip over the still as it nears the screen; without scripts
+     the browser reads the clip straight from the noscript. The clip's source applies only to visitors
+     who have not asked for less motion, so the rest keep the still. */
+  <div {...attributes} class:list={[className, "motion"]} data-motion>
+    <img
+      src={fallback}
+      width={still.image.width}
+      height={still.image.height}
+      alt={alt}
+      loading={loading}
+      decoding="async"
+      fetchpriority={fetchpriority}
+    />
+    <noscript>
+      <picture class="motion__clip">
+        <source
+          type="image/avif"
+          srcset={motion.src}
+          media="(prefers-reduced-motion: no-preference)"
+        />
+        <img
+          src={fallback}
+          width={still.image.width}
+          height={still.image.height}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </picture>
+    </noscript>
+    <script src="../scripts/motion.ts"></script>
+  </div>
+) : (
+  <picture {...attributes} class={className}>
+    {resolved.map(({ media, sizes, width, height, avif, webp }) => (
+      <>
+        <source
+          type="image/avif"
+          media={media}
+          srcset={avif}
+          sizes={sizes}
+          width={width}
+          height={height}
+        />
+        <source
+          type="image/webp"
+          media={media}
+          srcset={webp}
+          sizes={sizes}
+          width={width}
+          height={height}
+        />
+      </>
+    ))}
+    <img
+      src={fallback}
+      width={still.image.width}
+      height={still.image.height}
+      alt={alt}
+      loading={loading}
+      decoding="async"
+      fetchpriority={fetchpriority}
+    />
+  </picture>
+)}
+
+<style>
+  picture {
+    display: block;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The clip lies exactly over its still, which shows until the clip's first frame is ready. */
+  .motion {
+    position: relative;
+  }
+
+  .motion__clip {
+    position: absolute;
+    inset: 0;
+  }
+</style>

@@ -1,0 +1,8 @@
+{
+  "extends": "astro/tsconfigs/strictest",
+  "compilerOptions": {
+    // The picture tools index pixel buffers in tight loops, where every read is in bounds by construction.
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["./**/*.ts"]
+}

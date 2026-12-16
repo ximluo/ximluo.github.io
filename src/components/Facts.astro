@@ -1,0 +1,60 @@
+---
+import type { Fact } from "../content/types"
+
+interface Props {
+  label: string
+  facts: readonly Fact[]
+}
+
+const { label, facts } = Astro.props
+---
+
+<section class="facts">
+  <h2 class="label">{label}</h2>
+  <dl class="facts__list">
+    {facts.map(({ term, text }) => (
+      <div class="facts__row">
+        <dt class="facts__term">{term}</dt>
+        <dd class="facts__text">{text}</dd>
+      </div>
+    ))}
+  </dl>
+</section>
+
+<style>
+  .facts__list {
+    display: grid;
+    gap: 14px;
+    margin-top: 5px;
+  }
+
+  .facts__row {
+    display: grid;
+    grid-template-columns: 170px minmax(0, 640px);
+    column-gap: 20px;
+    align-items: start;
+  }
+
+  .facts__term {
+    font-family: var(--display);
+    font-weight: 300;
+    font-size: var(--display-4);
+    line-height: var(--display-4-line);
+  }
+
+  .facts__text {
+    margin-top: 2px;
+    font-size: var(--text-2);
+    line-height: var(--text-2-line);
+  }
+
+  @media (max-width: 599px) {
+    .facts__list {
+      margin-top: 7px;
+    }
+
+    .facts__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,46 @@
+---
+import type { PageRef } from "../content/projects"
+
+interface Props {
+  /** The next page in Work order; without one, the link leads back to Work. */
+  next: PageRef | undefined
+}
+
+const { next } = Astro.props
+const { href, title } = next ?? { href: "/work", title: "Work" }
+---
+
+<nav class="next" aria-label="Next page">
+  <a class="next__link" href={href}>
+    <span class="label">{next ? "Next" : "Back to"}</span> <span class="next__title">{title}</span>
+  </a>
+</nav>
+
+<style>
+  .next {
+    padding-top: 15px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .next__link {
+    display: flex;
+    width: fit-content;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .next__title {
+    font-family: var(--display);
+    font-weight: 300;
+    font-size: var(--display-3);
+    line-height: var(--display-3-line);
+  }
+
+  @media (hover: hover) {
+    .next__link:hover .next__title {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.12em;
+    }
+  }
+</style>

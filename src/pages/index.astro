@@ -1,0 +1,107 @@
+---
+import Hero from "../components/Hero.astro"
+import HomeRow from "../components/HomeRow.astro"
+import { bands, contact, sections, site } from "../content/site"
+import Base from "../layouts/Base.astro"
+import { heroLayouts } from "../lib/hero"
+import { resolveLayouts } from "../lib/pictures"
+
+const preloads = await resolveLayouts(heroLayouts)
+
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  url: site.url,
+  email: `mailto:${site.email}`,
+  description: site.statement,
+  affiliation: { "@type": "CollegeOrUniversity", name: "University of Pennsylvania" },
+  sameAs: contact.filter(({ href }) => href.startsWith("https://")).map(({ href }) => href),
+}
+---
+
+<Base description={site.description} header={{ align: "grid" }}>
+  <Fragment slot="head">
+    {preloads.map(({ media, avif, sizes }) => (
+      <link
+        rel="preload"
+        as="image"
+        type="image/avif"
+        media={media}
+        imagesrcset={avif}
+        imagesizes={sizes}
+        fetchpriority="high"
+      />
+    ))}
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />
+    <!-- Links of the old site's shape (/?open=<id>, /?art=<id>, /?about, and /index, which GitHub Pages
+         answers with this page) still land on their page. -->
+    <script is:inline>
+      ;(() => {
+        const query = new URLSearchParams(location.search)
+        const open = query.get("open")
+        const to =
+          open && /^[a-z0-9-]+$/.test(open)
+            ? `/${open}`
+            : query.has("art")
+              ? "/art"
+              : query.has("about") || query.has("recognition")
+                ? "/about"
+                : query.has("index") || location.pathname === "/index"
+                  ? "/work"
+                  : null
+        if (to) location.replace(to)
+      })()
+    </script>
+  </Fragment>
+
+  <h1 class="visually-hidden">{site.name}</h1>
+  <Hero />
+  <div class="home frame">
+    <p class="home__statement">{site.statement}</p>
+    {/* A list rather than a second "Sections" landmark: the header above is the page's navigation. */}
+    <ul class="rows">
+      {sections.map(({ id, label, href }) => (
+        <HomeRow label={label} href={href} band={bands[id]} />
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .home {
+    padding: 0 var(--grid) 47px;
+  }
+
+  .home__statement {
+    position: relative;
+    margin-top: -42px;
+    font-size: var(--text-2);
+    line-height: var(--text-2-line);
+  }
+
+  /* How strong a row's picture is at rest and on the hovered row, and how far that row's arrow moves. */
+  .rows {
+    --band-rest: 0.8;
+    --band-hover: 1;
+    --arrow-shift: 4px;
+    margin-top: 36px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  @media (max-width: 599px) {
+    .home {
+      padding-bottom: 35px;
+    }
+
+    .home__statement {
+      margin-top: -35px;
+      font-size: var(--text-3);
+      line-height: var(--text-3-line);
+    }
+
+    .rows {
+      margin-top: 30px;
+    }
+  }
+</style>
