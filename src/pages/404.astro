@@ -10,7 +10,6 @@ import Base from "../layouts/Base.astro"
 const known = [
   ...sections.map(({ href }) => href),
   ...projects.map(({ id }) => `/${id}`),
-  "/explorations",
   ...Object.keys(redirects),
 ]
   .filter((path) => /^\/[a-z0-9-]+$/.test(path))
@@ -20,7 +19,7 @@ const known = [
 const drifting = await getImage({ src: seed, format: "webp" })
 ---
 
-<Base title="Not found" description="This page doesn’t exist." header={{ align: "edge" }} noindex>
+<Base title="Not found" description="This page doesn’t exist." header={{}} noindex>
   <Fragment slot="head">
     {/* Addresses from earlier versions of the site land on the page they meant; the rest stay here.
          A path that starts with two slashes (or a backslash, which browsers read as one) names another
@@ -35,7 +34,7 @@ const drifting = await getImage({ src: seed, format: "webp" })
           : old && known.includes(old[1])
             ? `/${old[1]}`
             : path === "/creative" || /^\/photo-\d+$/.test(path)
-              ? "/art"
+              ? "/work#art"
               : path !== full
                 ? path + location.search + location.hash
                 : null
@@ -66,12 +65,12 @@ const drifting = await getImage({ src: seed, format: "webp" })
 
 <style>
   .missing {
-    padding: 26px var(--edge) 50px 150px;
+    padding: 26px var(--grid) 50px;
   }
 
   .missing__line {
-    font-size: var(--display-2);
-    line-height: var(--display-2-line);
+    font-size: var(--heading);
+    line-height: var(--heading-line);
   }
 
   .missing__home {
@@ -137,14 +136,14 @@ const drifting = await getImage({ src: seed, format: "webp" })
 
   .missing__title {
     font-family: var(--display);
-    font-weight: 300;
-    font-size: var(--display-3);
-    line-height: var(--display-3-line);
+    font-weight: 400;
+    font-size: var(--body);
+    line-height: var(--body-line);
   }
 
   @media (max-width: 1023px) {
     .missing {
-      padding-left: var(--edge);
+      padding-left: var(--grid);
     }
   }
 

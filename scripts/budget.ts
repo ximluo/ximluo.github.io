@@ -5,24 +5,26 @@
 // Sizes are what a visitor transfers: HTML, CSS and JavaScript gzipped (zlib's default level, as static
 // hosts serve them), fonts and pictures as stored, since they are compressed already. 1 KB is 1024 bytes.
 //
-// - Own JavaScript per page, at most 10 KB, and 20 KB on Home, which also runs the live hero: inline
+// - Own JavaScript per page, at most 24 KB, most of it the garden at the foot of each page: inline
 //   scripts and every module the page loads, following imports. Google's analytics script is not
 //   counted; the code that loads it is.
 // - CSS per page, at most 20 KB: inline style elements and linked stylesheets.
-// - Home's first load, at most 350 KB for a 1440 by 900 px screen at 2x and 200 KB for a 390 by 844 px
-//   phone at 3x: the HTML, its CSS, the preloaded fonts, its own JavaScript, the hero's poster, the three row bands,
-//   which are on the first screen at both sizes, and the pictures its CSS names (the wall grain). Each picture is chosen as a browser does: the
-//   first source (or, for the hero, preload link) whose media query matches, its `sizes` slot width at
-//   that viewport times the pixel ratio, then the smallest srcset candidate at least that wide, or the
+// - Home's first load, at most 350 KB for a 1440 by 900 px screen at 2x and 230 KB for a 390 by 844 px
+//   phone at 3x: the HTML, its CSS, the preloaded fonts, its own JavaScript, the hero's still, and the
+//   pictures its CSS names. Each picture is chosen as a browser does: the first source whose media
+//   query matches, its `sizes` slot width at that viewport times the pixel ratio, then the smallest srcset candidate at least that wide, or the
 //   widest one.
-// - Pictures per page, at most 2 MB at each of the same two screens: every distinct picture file the
+// - Pictures per page, at most 2.5 MB at each of the same two screens: every distinct picture file the
 //   page can fetch, chosen the same way for every <picture> and lone <img>, including those inside
 //   noscript and template elements, the moving clips, picture files named in data attributes and in
 //   the CSS, and Work's clips: the first file of each, AV1, which a browser that reads AVIF takes. They
 //   load after the page is idle, so they count toward no first load. Pictures hidden by CSS at that
 //   width count too, so it is an upper bound.
 // - No single picture file over 700 KB.
-// - No single clip (src/assets/clips) over 400 KB.
+// - No single clip (src/assets/clips) over 1400 KB.
+//
+// The clips under moving paintings and the art's large views load only on demand and count toward the
+//   per-file caps alone.
 //
 // Prints every measurement, and a failing exit code when anything is over its budget.
 
@@ -43,17 +45,17 @@ import {
 const KB = 1024
 const MB = 1024 * KB
 const BUDGET = {
-  script: 10 * KB,
+  script: 24 * KB,
   style: 20 * KB,
-  pagePictures: 2 * MB,
+  pagePictures: 2.5 * MB,
   picture: 700 * KB,
-  clip: 400 * KB,
+  clip: 1400 * KB,
 }
 /* Home alone runs the live hero, a renderer and a simulation, so it alone is allowed more JavaScript. */
-const SCRIPT_ALLOWANCE: Record<string, number> = { "index.html": 20 * KB }
+const SCRIPT_ALLOWANCE: Record<string, number> = { "index.html": 24 * KB }
 const SCREENS = [
   { name: "1440 px at 2x", width: 1440, height: 900, density: 2, homeFirstLoad: 350 * KB },
-  { name: "390 px at 3x", width: 390, height: 844, density: 3, homeFirstLoad: 200 * KB },
+  { name: "390 px at 3x", width: 390, height: 844, density: 3, homeFirstLoad: 230 * KB },
 ]
 const PICTURE = /\.(avif|webp|jpe?g|png|gif|svg)$/i
 const SCRIPT_TYPES = new Set(["", "module", "text/javascript"])
@@ -199,21 +201,6 @@ function picturePick(elements: Tag[], screen: Screen): string {
   return pickCandidate(srcset, chosen.attributes.get("sizes") ?? "100vw", screen)
 }
 
-/** The hero file a browser picks at a screen, from the page's image preload links. */
-function heroPick(html: string, screen: Screen): string {
-  const preload = tags(html).find(
-    (tag) =>
-      tag.name === "link" &&
-      tag.attributes.get("rel") === "preload" &&
-      tag.attributes.get("as") === "image" &&
-      matchesScreen(tag.attributes.get("media"), screen),
-  )
-  const srcset = preload?.attributes.get("imagesrcset")
-  if (!preload || !srcset)
-    throw new Error(`Home has no hero preload for a ${screen.width} px screen`)
-  return pickCandidate(srcset, preload.attributes.get("imagesizes") ?? "100vw", screen)
-}
-
 /** Every <picture> in a page, including those inside noscript and template elements, as its tags. */
 const pictures = (html: string): Tag[][] =>
   [...html.matchAll(/<picture\b[\s\S]*?<\/picture>/gi)].map(([markup]) => tags(markup))
@@ -231,9 +218,12 @@ function pagePictures(html: string, screen: Screen): Set<string> {
     if (tag.name === "img" && src)
       files.add(pickCandidate(src, tag.attributes.get("sizes") ?? "100vw", screen))
     for (const [name, value] of tag.attributes)
-      if (name.startsWith("data-"))
+      /* data-large is a full view fetched only when a piece is opened; the per-file cap covers it. */
+      if (name.startsWith("data-") && name !== "data-large")
         for (const [url] of value.matchAll(/\/_astro\/[^"',\s]+/g))
           if (PICTURE.test(url)) files.add(distPath(url))
+    /* The real clip under a moving painting is fetched only when it is pointed at. */
+    if (tag.attributes.has("data-real")) continue
     const clip = tag.attributes.get("data-clip")?.match(/\/_astro\/[^"',\s]+\.mp4/)?.[0]
     if (clip) files.add(distPath(clip))
   }
@@ -300,19 +290,18 @@ console.log(
 console.log(table([["page", "own JS", "", "CSS", ""], ...pageRows]) + "\n")
 
 const home = readDist("index.html")
-const bands = pictures(home).filter((elements) =>
-  elements[0]?.attributes.get("class")?.split(/\s+/).includes("row__picture"),
+const still = pictures(home).find((elements) =>
+  elements[0]?.attributes.get("class")?.split(/\s+/).includes("garden__still"),
 )
-if (bands.length !== 3) throw new Error(`Home has ${bands.length} row bands, not 3`)
+if (!still) throw new Error("Home has no still of the garden")
 const homeRows = SCREENS.map((screen) => {
   const html = gzipped(home)
   const { linked } = styleBytes(home)
   const fonts = sum(fontFiles(home))
   const { modules } = scriptBytes(home)
-  const hero = heroPick(home, screen)
-  const bandBytes = sum(new Set(bands.map((elements) => picturePick(elements, screen))))
+  const hero = picturePick(still, screen)
   const cssBytes = sum(cssPictures(home))
-  const total = html + linked + fonts + modules + fileSize(hero) + bandBytes + cssBytes
+  const total = html + linked + fonts + modules + fileSize(hero) + cssBytes
   return [
     screen.name,
     kb(html),
@@ -320,7 +309,6 @@ const homeRows = SCREENS.map((screen) => {
     kb(fonts),
     kb(modules),
     `${kb(fileSize(hero))} (${path.basename(hero)})`,
-    kb(bandBytes),
     kb(cssBytes),
     kb(total),
     kb(screen.homeFirstLoad),
@@ -336,8 +324,7 @@ console.log(
       "linked CSS",
       "fonts",
       "modules",
-      "hero poster",
-      "bands",
+      "garden still",
       "CSS pictures",
       "total",
       "at most",

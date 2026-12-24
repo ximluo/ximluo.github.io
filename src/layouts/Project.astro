@@ -2,17 +2,19 @@
 import Next from "../components/Next.astro"
 import { nextAfter } from "../content/projects"
 import { pagePath } from "../lib/paths"
+import type { ComponentProps } from "astro/types"
 import Base from "./Base.astro"
 
 interface Props {
   title: string
   description: string
+  card?: ComponentProps<typeof Base>["card"]
 }
 
-const { title, description } = Astro.props
+const { title, description, card } = Astro.props
 ---
 
-<Base title={title} description={description} header={{ current: "work", align: "edge" }}>
+<Base title={title} description={description} card={card} header={{ current: "work" }}>
   <div class="project frame">
     <article class="project__column">
       <slot />
@@ -22,62 +24,39 @@ const { title, description } = Astro.props
 </Base>
 
 <style>
-  /* A project page is one column: 150px in on desktop, 1000px at most. The gaps between its blocks
-     follow the frames: 36px before a labelled group, 38px before a figure, less before Next. */
+  /* A project page on the grid: titles at the first column, text at the seventh, pictures from the first. */
   .project {
-    --gap: 36px;
-    --gap-figure: 38px;
-    --gap-intro: 44px;
-    --gap-end: 42px;
-    padding: 26px var(--edge) 50px 150px;
-  }
-
-  .project__column {
-    max-width: 1000px;
+    padding: 48px var(--grid) 88px;
   }
 
   .project__column > :global(* + *) {
-    margin-top: var(--gap);
+    margin-top: 64px;
   }
 
-  .project__column > :global(.figure) {
-    margin-top: var(--gap-figure);
+  .project__column > :global(.figure + .figure) {
+    margin-top: 40px;
   }
 
   .project__column > :global(.intro + *) {
-    margin-top: var(--gap-intro);
+    margin-top: 40px;
   }
 
-  .project__column > :global(.next) {
-    margin-top: var(--gap-end);
-  }
-
-  .project__column > :global(.references + .next) {
-    margin-top: 25px;
-  }
-
-  .project__column > :global(.references + .credits) {
-    margin-top: 19px;
-  }
-
-  .project__column > :global(.credits + .next) {
-    margin-top: 22px;
-  }
-
-  @media (max-width: 1023px) {
-    .project {
-      --gap-figure: 37px;
-      padding-left: var(--edge);
-    }
+  .project__column > :global(.credits) {
+    margin-top: 28px;
   }
 
   @media (max-width: 599px) {
     .project {
-      --gap: 27px;
-      --gap-figure: 27px;
-      --gap-intro: 30px;
-      --gap-end: 31px;
-      padding-top: 10px;
+      padding: 16px var(--grid) 40px;
+    }
+
+    .project__column > :global(* + *) {
+      margin-top: 40px;
+    }
+
+    .project__column > :global(.intro + *),
+    .project__column > :global(.figure + .figure) {
+      margin-top: 28px;
     }
   }
 </style>

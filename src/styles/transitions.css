@@ -6,8 +6,8 @@
   }
 }
 
-/* Everything crossfades quickly. Named parts move from where they were to where they are: the header
-   name slides between the 72px and 40px margins, the section underline slides to its new item. */
+/* The old page breaks into pixels and the new one is behind it. Named parts move from where they were to where they are: the header
+   name and nav hold still, the section underline slides to its new item. */
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
@@ -21,34 +21,40 @@
   height: 100%;
 }
 
-/* A project's picture on Work grows into the hero of its page, and Back shrinks it again. The two are
-   different pictures, often cropped differently, so a crossfade would show both at once. Only the picture
-   arrived at is drawn: at full strength from the first frame, it travels from where the other one was,
-   and a change of shape is cropped rather than stretched. A picture with no partner on the other page
-   only fades, with the page. */
-::view-transition-group(*.project) {
-  animation-duration: var(--morph);
+::view-transition-new(root) {
+  animation: none;
 }
 
-::view-transition-old(*.project),
-::view-transition-new(*.project) {
-  height: 100%;
-  object-fit: cover;
-  overflow: clip;
+::view-transition-old(root) {
+  z-index: 1;
+  mask: url("../assets/painted/wipe.webp") 0 0 / auto 100% no-repeat;
+  animation: page-breaks var(--page-fade) steps(24) both;
 }
 
-::view-transition-old(*.project) {
-  visibility: hidden;
+/* A window wider than twice its height is wider than the mask's solid part. */
+@media (min-aspect-ratio: 2 / 1) {
+  ::view-transition-old(root) {
+    mask-size: 500% 100%;
+  }
 }
 
-::view-transition-new(*.project) {
-  animation-duration: 0s;
+/* A phone is busy starting the new page's painting while the mask moves, and drops frames. A fade is left to its
+   graphics chip and stays smooth. */
+@media (hover: none) {
+  ::view-transition-old(root) {
+    mask: none;
+    animation: page-fades 260ms var(--ease-out) both;
+  }
 }
 
-::view-transition-old(*.project):only-child {
-  visibility: visible;
+@keyframes page-fades {
+  to {
+    opacity: 0;
+  }
 }
 
-::view-transition-new(*.project):only-child {
-  animation-duration: var(--page-fade);
+@keyframes page-breaks {
+  to {
+    mask-position: 100% 0;
+  }
 }

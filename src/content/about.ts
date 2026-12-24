@@ -2,6 +2,8 @@
 export interface Credit {
   name: string
   rest?: string
+  /** The page the name opens. */
+  href?: string
 }
 
 export interface Group {
@@ -10,7 +12,8 @@ export interface Group {
 }
 
 export const about = {
-  bio: "I work on real-time graphics and machine learning. I also make art.",
+  hello: "Hi, I’m Ximing!",
+  bio: "I’m an engineer and artist working in computer graphics and machine learning.",
   groups: [
     {
       label: "Experience",
@@ -18,6 +21,11 @@ export const about = {
         { name: "Apple", rest: ", software engineering intern" },
         { name: "Apollo Global Management", rest: ", software engineering intern" },
         { name: "Kyanon Digital", rest: ", machine learning intern" },
+        {
+          name: "Penn Mobile",
+          rest: ", the official student app, 20,000+ users",
+          href: "/penn-mobile",
+        },
       ],
     },
     {

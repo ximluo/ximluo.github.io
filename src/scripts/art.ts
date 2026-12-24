@@ -1,100 +1,114 @@
+import { clamp } from "./garden/random"
 import { reducedMotion } from "./page"
 
-/* A piece on the wall opens large over the same wall; a click anywhere, Close or Esc hangs it back. With
-   view transitions it grows from where it hangs and shrinks back, otherwise (and under reduced motion) the
-   dialog fades. The large view first shows the file the wall already shows, scaled up, then swaps in the
-   widest file of the same srcset once it is decoded, so nothing loads before a piece is opened. Without
-   scripts the pieces simply hang. */
+/* The art titles (src/components/ArtList.astro): the pointed one's picture travels beside the pointer, a
+   little behind it and always inside the window, and each new picture fades in. */
 
-const viewer = document.querySelector<HTMLDialogElement>("[data-viewer]")
-const piece = viewer?.querySelector("figure")
-const title = viewer?.querySelector("[data-viewer-title]")
-const medium = viewer?.querySelector("[data-viewer-medium]")
+/** Every picture gets the same area, so none is louder for its shape. */
+const AREA = 150_000
 
-if (viewer && piece && title && medium) {
-  const image = new Image()
-  image.className = "viewer__image"
-  piece.prepend(image)
-  /** The piece that is open, or was last, as its button on the wall. */
-  let opener: HTMLButtonElement | undefined
+function mount(list: HTMLElement): void {
+  const buttons = [...list.querySelectorAll<HTMLButtonElement>("[data-small]")]
+  const figure = list.querySelector<HTMLElement>("[data-art-figure]")
+  const picture = figure?.querySelector("img")
+  const viewer = list.querySelector<HTMLDialogElement>("[data-art-viewer]")
+  const large = viewer?.querySelector("img")
+  const name = viewer?.querySelector(".art__name")
+  const about = viewer?.querySelector(".art__about")
+  const won = viewer?.querySelector(".art__won")
+  if (!figure || !picture || !viewer || !large || !name || !about || !won) return
 
-  /** Runs `change` as a view transition in which the piece moves between `wall`, its picture on the
-      wall, and the dialog. The picture is hidden while the dialog shows it, so it is never in two places. */
-  const move = (wall: HTMLElement, opening: boolean, change: () => void): void => {
-    const morph = "startViewTransition" in document && !reducedMotion.matches
-    viewer.toggleAttribute("data-fade", !morph)
-    if (!morph) return change()
-    if (opening) wall.style.viewTransitionName = "piece"
-    const transition = document.startViewTransition(async () => {
-      change()
-      wall.style.viewTransitionName = opening ? "" : "piece"
-      wall.style.visibility = opening ? "hidden" : ""
-      if (opening) await image.decode().catch(() => undefined)
-    })
-    void transition.finished.then(() => wall.style.removeProperty("view-transition-name"))
+  let current: HTMLElement | undefined
+  let request = 0
+  const at = { x: 0, y: 0 }
+  const goal = { x: 0, y: 0 }
+
+  /** The picture hangs under the line its title is on, or stands over it where there is more room, so it
+      never covers the title it belongs to. Where neither side has room for all of it, it is made smaller. */
+  const aim = (button: HTMLElement, x: number) => {
+    const ratio = Number(button.dataset["ratio"])
+    const line = button.getBoundingClientRect()
+    const below = innerHeight - line.bottom - 22
+    const above = line.top - 22
+    const full = Math.sqrt(AREA / ratio)
+    const under = below >= full || below >= above
+    const height = Math.min(full, Math.max(120, under ? below : above))
+    const width = height * ratio
+    figure.style.setProperty("--w", `${width}px`)
+    figure.style.setProperty("--h", `${height}px`)
+    goal.x = clamp(x - width * 0.35, 16, Math.max(16, innerWidth - width - 16))
+    goal.y = under ? line.bottom + 10 : line.top - 10 - height
+  }
+  const move = () => {
+    const ease = reducedMotion.matches ? 1 : 0.16
+    at.x += (goal.x - at.x) * ease
+    at.y += (goal.y - at.y) * ease
+    figure.style.transform = `translate(${at.x}px, ${at.y}px)`
+    const far = Math.hypot(goal.x - at.x, goal.y - at.y) > 0.3
+    request = current && far ? requestAnimationFrame(move) : 0
+  }
+  const show = (button: HTMLElement | undefined) => {
+    if (button === current) return
+    const { small = "" } = button?.dataset ?? {}
+    current?.removeAttribute("data-current")
+    figure.toggleAttribute("data-on", button !== undefined)
+    current = button
+    if (!button) return
+    button.setAttribute("data-current", "")
+    picture.src = small
+    if (!reducedMotion.matches)
+      figure.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" })
   }
 
-  /** Swaps in the widest file the piece's srcset offers for the large view's width, once decoded. */
-  const sharpen = (wall: HTMLPictureElement, button: HTMLButtonElement): void => {
-    const large = wall.cloneNode(true) as HTMLPictureElement
-    const img = large.querySelector("img")
-    if (!img) return
-    img.loading = "eager"
-    const sizes = `${Math.ceil(image.getBoundingClientRect().width)}px`
-    for (const source of large.querySelectorAll("source")) source.sizes = sizes
-    img.decode().then(
-      () => {
-        if (opener === button && viewer.open) image.src = img.currentSrc
-      },
-      () => undefined,
-    )
-  }
-
-  const show = (button: HTMLButtonElement): void => {
-    const wall = button.querySelector("picture")
-    const thumb = wall?.querySelector("img")
-    const caption = button.closest("figure")?.querySelector("figcaption")
-    if (!wall || !thumb || !caption) return
-    opener = button
-    const width = Number(thumb.getAttribute("width"))
-    const height = Number(thumb.getAttribute("height"))
-    move(wall, true, () => {
-      image.src = thumb.currentSrc
-      image.alt = thumb.alt
-      image.width = width
-      image.height = height
-      viewer.style.setProperty("--ratio", String(width / height))
-      title.textContent = caption.querySelector(".piece__title")?.textContent ?? ""
-      medium.textContent = caption.querySelector(".piece__medium")?.textContent ?? ""
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const { large: src = "", alt = "" } = button.dataset
+      show(undefined)
+      large.src = src
+      large.alt = alt
+      name.textContent = button.dataset["title"] ?? ""
+      about.textContent = button.dataset["about"] ?? ""
+      won.textContent = button.dataset["award"] ?? ""
       viewer.showModal()
-      sharpen(wall, button)
+      viewer.focus()
     })
+    button.addEventListener("focus", () => {
+      if (!button.matches(":focus-visible")) return
+      const box = button.getBoundingClientRect()
+      show(button)
+      aim(button, box.left + box.width / 2)
+      Object.assign(at, goal)
+      move()
+    })
+    button.addEventListener("blur", () => show(undefined))
   }
+  /* The viewer itself takes the focus, so that the cross is not ringed for a press. */
+  viewer.tabIndex = -1
+  viewer.addEventListener("click", () => viewer.close())
 
-  const hide = (): void => {
-    const wall = opener?.querySelector("picture")
-    if (wall && viewer.open) move(wall, false, () => viewer.close())
-  }
-
-  for (const wall of document.querySelectorAll(".piece__print")) {
-    const button = document.createElement("button")
-    button.type = "button"
-    button.className = "piece__open"
-    button.setAttribute("aria-haspopup", "dialog")
-    wall.replaceWith(button)
-    button.append(wall)
-    button.addEventListener("click", () => show(button))
-  }
-
-  viewer.addEventListener("click", hide)
-  viewer.addEventListener("cancel", (event) => {
-    if (!event.cancelable) return
-    event.preventDefault()
-    hide()
+  list.addEventListener("pointermove", ({ target, clientX, pointerType }) => {
+    if (pointerType !== "mouse" || viewer.open) return
+    const button = target instanceof Element ? target.closest<HTMLElement>("[data-small]") : null
+    const fresh = !current
+    show(button ?? undefined)
+    if (!button) return
+    aim(button, clientX)
+    if (fresh) Object.assign(at, goal)
+    if (!request) move()
   })
-  /* However the dialog closed, the picture hangs on the wall again and has the focus back. */
-  viewer.addEventListener("close", () => {
-    opener?.querySelector("picture")?.style.removeProperty("visibility")
-    opener?.focus({ preventScroll: true })
-  })
+  list.addEventListener("pointerleave", () => show(undefined))
+
+  if (matchMedia("(hover: none)").matches) return
+  /* The pictures are fetched once the list is near, so the first hover already has its picture. */
+  const near = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry?.isIntersecting) return
+      near.disconnect()
+      for (const { dataset } of buttons) new Image().src = dataset["small"] ?? ""
+    },
+    { rootMargin: "300px" },
+  )
+  near.observe(list)
 }
+
+document.querySelectorAll<HTMLElement>("[data-art]").forEach(mount)

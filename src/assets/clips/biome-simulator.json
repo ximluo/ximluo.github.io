@@ -1,9 +1,9 @@
 {
-  "width": 720,
-  "height": 406,
-  "duration": 6,
+  "width": 1280,
+  "height": 854,
+  "duration": 7.75,
   "codecs": {
-    "av1": "av01.0.04M.08",
-    "h264": "avc1.640020"
+    "av1": "av01.0.08M.08",
+    "h264": "avc1.640032"
   }
 }

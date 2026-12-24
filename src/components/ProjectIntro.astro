@@ -14,77 +14,98 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
 
 <header class="intro">
   <a class="intro__back" href="/work" aria-label="Back to Work" data-back>
-    <span class="intro__arrow" aria-hidden="true">
-      ←
-    </span>
-    Back
+    <span data-ripple>Back</span>
   </a>
-  <h1 class="intro__title">{title}</h1>
-  {award && <p class="intro__award">{award}</p>}
-  {lead && <p class="intro__lead">{lead}</p>}
-  {stack.length > 0 && <p class="intro__stack">{stack.join(" · ")}</p>}
-  {links.length > 0 && (
-    <ul class="intro__links">
-      {links.map(({ label, href }) => (
-        <li>
-          <a class="intro__link underline" href={href}>
-            {label}
-          </a>
-        </li>
-      ))}
-    </ul>
-  )}
+  <h1 class="intro__title title" data-pixels>
+    {title}
+  </h1>
+  <div class="intro__text">
+    {award && <p class="intro__award">{award}</p>}
+    {lead && <p class="intro__lead">{lead}</p>}
+    {stack.length > 0 && <p class="intro__stack">{stack.join(" · ")}</p>}
+    {links.length > 0 && (
+      <ul class="intro__links">
+        {links.map(({ label, href }) => (
+          <li>
+            <a class="intro__link underline" href={href}>
+              <span data-ripple>{label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
 </header>
 
 <script src="../scripts/back.ts"></script>
 
 <style>
+  .intro {
+    display: grid;
+    grid-template-columns: var(--columns);
+    column-gap: var(--gutter);
+    align-items: first baseline;
+  }
+
+  .intro__back {
+    grid-column: 1 / -1;
+    margin-bottom: 8px;
+  }
+
+  .intro__title {
+    grid-column: 1 / -1;
+    margin-bottom: 32px;
+  }
+
+  .intro__text {
+    grid-column: 7 / -1;
+  }
+
+  .intro__text > :first-child {
+    margin-top: 0;
+  }
+
+  @media (max-width: 1023px) {
+    .intro__title,
+    .intro__text {
+      grid-column: 1 / -1;
+    }
+
+    .intro__text {
+      margin-top: 12px;
+    }
+  }
+
   .intro__award,
   .intro__lead,
   .intro__stack {
     max-width: 720px;
   }
 
-  /* Back to where the visitor came from on this site (src/scripts/back.ts), else to Work. Its arrow moves
-     as a Home row's does, the other way. */
+  /* Back to where the visitor came from on this site (src/scripts/back.ts), else to Work. */
   .intro__back {
     display: flex;
     width: fit-content;
-    gap: 3px;
-    font-size: var(--text-3);
-    line-height: var(--text-3-line);
-  }
-
-  .intro__arrow {
-    transition: translate var(--fade) var(--ease-out);
+    font-size: var(--small);
+    line-height: var(--small-line);
   }
 
   @media (hover: hover) {
-    .intro__back:hover .intro__arrow {
-      translate: -4px 0;
+    .intro__back:hover {
+      font-style: italic;
     }
-  }
-
-  .intro__back:focus-visible .intro__arrow {
-    translate: -4px 0;
-  }
-
-  .intro__title {
-    margin-top: 8px;
-    font-size: var(--display-2);
-    line-height: var(--display-2-line);
   }
 
   .intro__award {
     margin-top: 14px;
-    font-size: var(--text-3);
-    line-height: var(--text-3-line);
+    font-size: var(--small);
+    line-height: var(--small-line);
   }
 
   .intro__lead {
     margin-top: 14px;
-    font-size: var(--text-1);
-    line-height: var(--text-1-line);
+    font-size: var(--body);
+    line-height: var(--body-line);
   }
 
   .intro__award + .intro__lead {
@@ -93,8 +114,8 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
 
   .intro__stack {
     margin-top: 10px;
-    font-size: var(--text-3);
-    line-height: var(--text-3-line);
+    font-size: var(--small);
+    line-height: var(--small-line);
   }
 
   .intro__links {
@@ -106,8 +127,8 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
 
   .intro__link {
     display: block;
-    font-size: var(--text-3);
-    line-height: var(--text-3-line);
+    font-size: var(--small);
+    line-height: var(--small-line);
   }
 
   @media (max-width: 1023px) {
@@ -115,12 +136,6 @@ const { title, award, lead, stack = [], links = [] } = Astro.props
     .intro__lead,
     .intro__stack {
       max-width: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .intro__arrow {
-      transition: none;
     }
   }
 

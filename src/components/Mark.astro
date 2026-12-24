@@ -1,0 +1,55 @@
+---
+import { flowerPixels, GRID, KINDS } from "../lib/flower-mark"
+
+interface Props {
+  /** Over the hero the white flower shows first, since the poppy is as dark as the sky. */
+  over?: boolean
+}
+
+/* The pixel flower beside the name: the favicon's poppy first. Pointed at, it turns a quarter and is another
+   flower (src/scripts/mark.ts). */
+const POPPY = 1
+const WHITE = 2
+const first = Astro.props.over ? WHITE : POPPY
+const kinds = Array.from({ length: KINDS }, (_, index) => (index + first) % KINDS)
+---
+
+<span class="mark" aria-hidden="true" data-mark>
+  {kinds.map((kind, index) => (
+    <svg
+      viewBox={`0 0 ${GRID} ${GRID}`}
+      shape-rendering="crispEdges"
+      data-shown={index === 0 ? "" : undefined}
+    >
+      {flowerPixels(kind).map(({ x, y, colour }) => (
+        <path fill={colour} d={`M${x} ${y}h1v1h-1z`} />
+      ))}
+    </svg>
+  ))}
+</span>
+
+<script src="../scripts/mark.ts"></script>
+
+<style>
+  /* Two screen pixels to each of the flower's. */
+  .mark {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: 22px;
+    height: 22px;
+  }
+
+  .mark svg {
+    overflow: visible;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    visibility: hidden;
+  }
+
+  .mark svg[data-shown] {
+    visibility: visible;
+  }
+</style>

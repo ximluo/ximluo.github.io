@@ -6,30 +6,21 @@ interface Props {
   figure: Figure
   /** The page's hero: its first picture is the largest paint, so it loads first and eagerly. */
   hero?: boolean
-  /** A view-transition-name, so a picture on Work can grow into this figure. */
-  transitionName?: string | undefined
 }
 
-const { figure, hero = false, transitionName } = Astro.props
+const { figure, hero = false } = Astro.props
 const { pictures, caption } = figure
-/* A named figure, or one with something laid over it, hugs its pictures instead of the whole column. */
-const hug = transitionName !== undefined || Astro.slots.has("overlay")
+/* A figure with something laid over it hugs its pictures instead of the whole column. */
+const hug = Astro.slots.has("overlay")
 const pair = pictures.length === 2
 const widths = pair ? [171, 240, 342, 375, 490, 750, 980] : [350, 480, 700, 770, 1000, 1400, 2000]
 const sizes = pair
-  ? "(max-width: 599px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 84px) / 2), (max-width: 1189px) calc((100vw - 210px) / 2), 490px"
-  : "(max-width: 599px) calc(100vw - 40px), (max-width: 1023px) calc(100vw - 64px), (max-width: 1189px) calc(100vw - 190px), 1000px"
+  ? "(max-width: 599px) calc((100vw - 48px) / 2), (max-width: 1023px) calc((100vw - 84px) / 2), (max-width: 1680px) calc((100vw - 60px) / 2), 810px"
+  : "(max-width: 599px) calc(100vw - 40px), (max-width: 1023px) calc(100vw - 64px), (max-width: 1680px) 75vw, 1224px"
 ---
 
 <figure class:list={["figure", { "figure--pair": pair, "figure--captioned": caption }]}>
-  <div
-    class:list={["figure__pictures", { "figure__pictures--hug": hug }]}
-    style={
-      transitionName
-        ? { "view-transition-name": transitionName, "view-transition-class": "project" }
-        : undefined
-    }
-  >
+  <div class:list={["figure__pictures", { "figure__pictures--hug": hug }]}>
     {pictures.map(({ image, alt, motion }, position) => (
       <Media
         class="figure__picture"
@@ -46,10 +37,9 @@ const sizes = pair
 </figure>
 
 <style>
-  /* A picture fills the column, or a box 0.58 times as tall as the column is wide if it would be taller.
-     Prints hang a fraction of a degree off true; the second of a pair leans the other way. */
+  /* A picture fills the column, or a box half as tall as the column is wide if it would be taller. */
   .figure {
-    --gap: 20px;
+    --gap: var(--gutter);
     --caption-gap: 8px;
     container-type: inline-size;
   }
@@ -63,7 +53,6 @@ const sizes = pair
     gap: var(--gap);
   }
 
-  /* A picture growing in from Work lands on the pictures, not on the empty column beside them. */
   .figure__pictures--hug {
     position: relative;
     width: fit-content;
@@ -71,23 +60,17 @@ const sizes = pair
 
   .figure__picture {
     flex: none;
-    width: min(100cqi, 58cqi * var(--aspect));
-    rotate: var(--tilt);
-    box-shadow: var(--shadow-print);
+    width: min(100cqi, 50cqi * var(--aspect));
   }
 
   .figure--pair .figure__picture {
-    width: min((100cqi - var(--gap)) / 2, 58cqi * var(--aspect));
-  }
-
-  .figure__picture + .figure__picture {
-    rotate: calc(var(--tilt) * -1);
+    width: min((100cqi - var(--gap)) / 2, 50cqi * var(--aspect));
   }
 
   .figure__caption {
     margin-top: var(--caption-gap);
-    font-size: var(--text-3);
-    line-height: var(--text-3-line);
+    font-size: var(--small);
+    line-height: var(--small-line);
   }
 
   @media (max-width: 1023px) {

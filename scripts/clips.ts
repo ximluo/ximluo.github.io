@@ -42,6 +42,8 @@ export interface ClipJob {
   readonly speed?: number
   /** Frames per second, when the source's own rate does not divide the config's. */
   readonly fps?: number
+  /** AV1 quality, when the shared setting is heavier than the clip needs; higher is smaller. */
+  readonly crf?: number
   readonly loop: Loop
   /** Writes the first frame, to be the Work still, when the Work picture is not a frame of this
       recording. */
@@ -227,7 +229,8 @@ async function main(): Promise<void> {
     const decoded = await decode(job, file, fps)
     const frames = job.loop === "pingpong" ? pingpong(decoded) : decoded
     if (job.firstFrame) await firstFrame(file, out(".jpg"))
-    await encode(frames, AV1, job.size, fps, out(".av1.mp4"))
+    const av1 = AV1.map((part, i) => (AV1[i - 1] === "-crf" && job.crf ? String(job.crf) : part))
+    await encode(frames, av1, job.size, fps, out(".av1.mp4"))
     await encode(frames, H264, job.size, fps, out(".h264.mp4"))
     const [width, height] = job.size
     const data: ClipData = {

@@ -1,3 +1,41 @@
+/* Redaction redrawn at coarser and coarser resolutions, two to six kilobytes each, fetched after the page
+   by the scripts that break headings into pixels. */
+@font-face {
+  font-family: "Redaction 10";
+  src: url("../assets/fonts/redaction-10.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Redaction 20";
+  src: url("../assets/fonts/redaction-20.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Redaction 35";
+  src: url("../assets/fonts/redaction-35.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Redaction 50";
+  src: url("../assets/fonts/redaction-50.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Redaction 70";
+  src: url("../assets/fonts/redaction-70.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Redaction 100";
+  src: url("../assets/fonts/redaction-100.woff2") format("woff2");
+  font-display: block;
+}
+
 *,
 *::before,
 *::after {
@@ -9,6 +47,7 @@
 }
 
 html {
+  background: var(--wall);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -16,17 +55,28 @@ html {
 /* A page shorter than the window still ends with the footer at the window's foot: the main part takes up
    the room left over. Taller pages are unchanged. */
 body {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--grain) var(--wall);
+  background: var(--wall);
   color: var(--ink);
   font-family: var(--text);
-  font-size: var(--text-2);
-  line-height: var(--text-2-line);
+  font-size: var(--body);
+  line-height: var(--body-line);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* The page's own colour is a sheet over the body's, which only shows past the page's ends (src/scripts/edges.ts). */
+body::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--wall);
 }
 
 main {
@@ -55,7 +105,7 @@ h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 300;
+  font-weight: 400;
   font-size: inherit;
   line-height: 1;
 }
@@ -102,6 +152,49 @@ h3 {
 .label {
   font-family: var(--text);
   font-weight: 400;
-  font-size: var(--text-3);
-  line-height: var(--text-3-line);
+  font-size: var(--small);
+  line-height: var(--small-line);
+}
+
+/* The hero's lettering, for the name of every page and section: huge, close, and nothing else near its size. */
+.title {
+  font-family: var(--display);
+  font-size: var(--title);
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+/* The site's butterfly (src/scripts/butterfly.ts), over everything and in nothing's way. */
+.butterfly {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.butterfly canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.butterfly__pollen {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* A pixel flower grown where the page was clicked (src/scripts/sprout.ts). */
+.sprout {
+  position: absolute;
+  z-index: 4;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  pointer-events: none;
 }

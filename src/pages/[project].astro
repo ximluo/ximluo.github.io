@@ -5,7 +5,8 @@ import Figure from "../components/Figure.astro"
 import ProjectIntro from "../components/ProjectIntro.astro"
 import { projects, type Project as ProjectContent } from "../content/projects"
 import Project from "../layouts/Project.astro"
-import { pictureTransition } from "../lib/paths"
+import { shareCard } from "../lib/painted"
+import { youtube } from "../lib/youtube"
 
 export const getStaticPaths = (() =>
   projects.map((project) => ({
@@ -17,13 +18,29 @@ interface Props {
   project: ProjectContent
 }
 
-const { id, title, award, lead, stack, links, hero, rows, figures, references, credits } =
+const { id, title, award, lead, stack, links, hero, rows, figures, references, credits, video } =
   Astro.props.project
+const [first] = hero.pictures
+const card = await shareCard(id, first.image, first.alt)
 ---
 
-<Project title={title} description={lead}>
+<Project title={title} description={lead} card={card}>
   <ProjectIntro title={title} award={award} lead={lead} stack={stack} links={links} />
-  <Figure figure={hero} hero transitionName={pictureTransition(id)} />
+  {video ? (
+    <a
+      class="video"
+      href={youtube(video).watch}
+      aria-label={`Play the ${title} video on YouTube`}
+      data-video={youtube(video).player}
+      data-title={title}
+    >
+      <Figure figure={hero} hero>
+        <span slot="overlay" class="video__play" aria-hidden="true" />
+      </Figure>
+    </a>
+  ) : (
+    <Figure figure={hero} hero />
+  )}
   {rows && <Facts label={rows.label} facts={rows.facts} />}
   {figures.map((figure) => (
     <Figure figure={figure} />
@@ -41,21 +58,79 @@ const { id, title, award, lead, stack, links, hero, rows, figures, references, c
   {credits && <p class="credits">{credits}</p>}
 </Project>
 
+<script src="../scripts/video.ts"></script>
+
 <style>
+  .references {
+    display: grid;
+    grid-template-columns: var(--columns);
+    column-gap: var(--gutter);
+    align-items: first baseline;
+  }
+
+  .references__title {
+    grid-column: 1 / 7;
+  }
+
+  .references__list,
+  .credits {
+    grid-column: 7 / -1;
+  }
+
+  .credits {
+    margin-left: calc(50% + var(--gutter) / 2);
+  }
+
+  @media (max-width: 1023px) {
+    .references__title,
+    .references__list {
+      grid-column: 1 / -1;
+    }
+
+    .credits {
+      margin-left: 0;
+    }
+  }
+
+  .video,
+  :global(.entry__player) {
+    display: block;
+    max-width: 100%;
+    border: 0;
+  }
+
+  .video__play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 72px;
+    height: 72px;
+    margin: -36px 0 0 -36px;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .video__play::before {
+    content: "";
+    position: absolute;
+    inset: 25px 24px 25px 30px;
+    background: var(--ink);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
   /* In one ink, the heading is set in the display face so it stands apart from the list, which is the
      same size as a label. A long reference hangs its later lines, as a bibliography does. */
   .references__title {
-    font-size: var(--display-4);
-    line-height: var(--display-4-line);
+    font-size: var(--body);
+    line-height: var(--body-line);
   }
 
   .references__list {
-    max-width: 720px;
     display: grid;
     gap: 3px;
     margin-top: 6px;
-    font-size: var(--text-3);
-    line-height: var(--text-3-line);
+    font-size: var(--small);
+    line-height: var(--small-line);
   }
 
   .references__list li {
@@ -64,8 +139,8 @@ const { id, title, award, lead, stack, links, hero, rows, figures, references, c
   }
 
   .credits {
-    font-size: var(--text-3);
-    line-height: var(--text-3-line);
+    font-size: var(--small);
+    line-height: var(--small-line);
   }
 
   @media (max-width: 1023px) {

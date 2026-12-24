@@ -1,87 +1,46 @@
-/* Design tokens from the Figma file. Breakpoints are fixed in each media query, since custom properties
+/* Design tokens. Breakpoints are fixed in each media query, since custom properties
    cannot be used there: phone up to 599px, tablet 600px to 1023px, desktop from 1024px. Line heights
-   are set in whole pixels throughout, because Figma rounds them that way. */
+   are whole pixels throughout. */
 
 :root {
-  /* One ink for all text, rules and marks, as in a print: hierarchy comes from size, face and place. */
-  --ink: #0e0f10;
-  --wall: #e6e3e2;
-  /* The wall's plaster: light and dark specks, both translucent, laid over whichever wall colour the
-     layout has (scripts/grain.ts). Anything that paints the wall, such as the hero, can lay it on too. */
-  --grain: url("../assets/grain.png");
+  /* The sky's palest blue under Prussian ink, the two colours of a cyanotype. */
+  --ink: #0d3158;
+  --wall: #f7fafc;
 
-  --display: var(--font-imbue);
-  --text: var(--font-piazzolla);
+  --display: var(--font-redaction);
+  --text: var(--font-redaction);
 
-  /* The type scale: four Imbue steps and three Piazzolla steps, each a size and a line height, retuned
-     for each layout below. Every size on the site is one of these, so the steps stay few and clearly
-     apart. Display: 1 the Art title, 2 page titles, 3 card and section titles, 4 the header name and
-     small titles. Text: 1 leads, 2 body, 3 small text and labels. */
-  --display-1: 96px;
-  --display-1-line: 96px;
-  --display-2: 48px;
-  --display-2-line: 52px;
-  --display-3: 28px;
-  --display-3-line: 32px;
-  --display-4: 22px;
-  --display-4-line: 24px;
-  --text-1: 20px;
-  --text-1-line: 30px;
-  --text-2: 16px;
-  --text-2-line: 24px;
-  --text-3: 13px;
-  --text-3-line: 18px;
+  /* Titles in the hero's lettering, large lines such as the art titles and All work, and three plain sizes
+     for everything else: statements, text and small text. All in Redaction. */
+  --title: clamp(60px, 10.5vw, 152px);
+  --large: clamp(32px, 4vw, 56px);
+  --heading: 28px;
+  --heading-line: 34px;
+  --body: 17px;
+  --body-line: 25px;
+  --small: 14px;
+  --small-line: 20px;
 
-  /* Pictures hang a few millimetres off the wall, lit like the hero from the upper right, so every
-     shadow falls down and to the left at the same angle: a close, sharp one and a soft one. */
-  --shadow-print: -1px 1px 2px rgb(14 15 16 / 0.12), -4px 4px 10px rgb(14 15 16 / 0.07);
-  --shadow-art: -1px 1px 2px rgb(14 15 16 / 0.12), -3px 3px 8px rgb(14 15 16 / 0.07);
-  --shadow-thumb: -1px 1px 2px rgb(14 15 16 / 0.12), -2px 2px 5px rgb(14 15 16 / 0.06);
-
-  /* The page frame, its outer edge (header on Art and project pages, footer) and the 72px grid margin
-     that Home, Work and About sit on. */
+  /* Every page stands on twelve columns inside a real margin, no wider than the frame. */
   --frame: 1440px;
-  --edge: 40px;
-  --grid: 72px;
-  --gutter: 24px;
-
-  /* Pictures on Art and project pages hang a fraction of a degree off true, as in the frames. */
-  --tilt: 0.3deg;
+  --grid: clamp(40px, 6.5vw, 96px);
+  --gutter: 16px;
+  --columns: repeat(12, minmax(0, 1fr));
 
   --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
   --fade: 180ms;
-  /* Page changes: the crossfade between pages, and a Work picture growing into its project's hero. */
-  --page-fade: 160ms;
-  --morph: 300ms;
+  /* The crossfade between pages. */
+  --page-fade: 420ms;
 }
 
 @media (max-width: 1023px) {
   :root {
-    --wall: #e9e6e4;
-    --edge: 32px;
     --grid: 40px;
-    --display-1: 72px;
-    --display-1-line: 72px;
-    --display-4: 20px;
   }
 }
 
 @media (max-width: 599px) {
   :root {
-    --wall: #e8e6e4;
-    --edge: 20px;
-    --grid: 20px;
-    --display-1: 52px;
-    --display-1-line: 52px;
-    --display-2: 36px;
-    --display-2-line: 40px;
-    --display-3: 24px;
-    --display-3-line: 28px;
-    --text-1: 17px;
-    --text-1-line: 26px;
-    --text-2: 15px;
-    --text-2-line: 22px;
-    --shadow-print: -1px 1px 2px rgb(14 15 16 / 0.12), -3px 3px 9px rgb(14 15 16 / 0.07);
-    --shadow-art: var(--shadow-thumb);
+    --grid: 22px;
   }
 }

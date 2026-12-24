@@ -1,22 +1,27 @@
 ---
+import Mark from "./Mark.astro"
 import { sections, site, type Section } from "../content/site"
 import { pagePath } from "../lib/paths"
 
 interface Props {
   current?: Section | undefined
-  /** Home, Work and About put the name on the 72px grid; Art and the project pages put it at the frame
-      edge. */
-  align: "grid" | "edge"
+  /** On Home it lies over the garden, whose own title is the name. */
+  over?: boolean | undefined
 }
 
-const { current, align } = Astro.props
+const { current, over = false } = Astro.props
 const path = pagePath(Astro.url)
 ---
 
-<header class:list={["header frame", `header--${align}`]}>
-  <a class="header__name" href="/">
-    {site.name}
-  </a>
+<header class:list={["header frame", { "header--over": over }]}>
+  {over ? (
+    <Mark over />
+  ) : (
+    <a class="header__name" href="/">
+      <Mark />
+      <span data-ripple>{site.name}</span>
+    </a>
+  )}
   <nav aria-label="Sections">
     <ul class="header__nav">
       {sections.map(({ id, label, href }) => (
@@ -26,7 +31,7 @@ const path = pagePath(Astro.url)
             href={href}
             aria-current={id === current ? (path === href ? "page" : "true") : undefined}
           >
-            {label}
+            <span data-ripple>{label}</span>
           </a>
         </li>
       ))}
@@ -36,21 +41,27 @@ const path = pagePath(Astro.url)
 
 <style>
   .header {
-    --name-x: var(--grid);
-    --name-y: 17px;
-    --nav-y: 20px;
+    --name-y: 18px;
+    --nav-y: 18px;
     --target: 44px;
-    /* Where the current item's underline is drawn: where text-decoration with a 0.22em offset drew it. */
-    --underline-y: 32px;
+    --size: 22px;
+    --line: 28px;
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    height: 60px;
-    padding-inline: var(--name-x) var(--grid);
+    height: 68px;
+    padding-inline: var(--grid);
   }
 
-  .header--edge {
-    --name-x: var(--edge);
+  .header--over {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    color: #fff;
+  }
+
+  .header > :global(.mark) {
+    margin-top: 21px;
   }
 
   .header__name,
@@ -60,37 +71,38 @@ const path = pagePath(Astro.url)
   }
 
   .header__name {
+    display: flex;
+    gap: 10px;
+    align-items: center;
     margin-top: calc(var(--name-y) - (var(--target) - 1lh) / 2);
     font-family: var(--display);
-    font-weight: 300;
-    font-size: var(--display-4);
-    line-height: var(--display-4-line);
+    font-weight: 400;
+    font-size: var(--size);
+    line-height: var(--line);
   }
 
-  /* Between pages the name and the nav hold still, or slide when the page puts the name on another
-     margin; the underline slides to the new section. See src/styles/transitions.css. */
+  /* Between pages the name and the nav hold still; the underline slides to the new section. See src/styles/transitions.css. */
   .header__name {
     view-transition-name: site-name;
   }
 
-  /* 25px rather than the frames' 24: Figma rounds each word's box up to whole pixels. */
   .header__nav {
     display: flex;
-    gap: 25px;
+    gap: 32px;
     view-transition-name: site-nav;
   }
 
   .header__link {
     position: relative;
     margin-top: calc(var(--nav-y) - (var(--target) - 1lh) / 2);
-    font-size: var(--text-2);
-    line-height: var(--text-2-line);
+    font-size: var(--size);
+    line-height: var(--line);
   }
 
   .header__link[aria-current]::after {
     content: "";
     position: absolute;
-    top: var(--underline-y);
+    top: calc(50% + 0.62em);
     left: 0;
     right: 0;
     height: 1px;
@@ -109,18 +121,14 @@ const path = pagePath(Astro.url)
 
   @media (max-width: 599px) {
     .header {
-      --name-y: 16px;
-      --underline-y: 31px;
+      --size: 19px;
+      --line: 25px;
+      --name-y: 18px;
       height: 56px;
     }
 
     .header__nav {
       gap: 16px;
-    }
-
-    .header--edge {
-      --name-y: 12px;
-      --nav-y: 16px;
     }
   }
 </style>

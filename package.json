@@ -14,10 +14,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "engrave": "node scripts/engrave.ts",
     "clips": "node scripts/clips.ts",
-    "grain": "node scripts/grain.ts",
-    "posters": "node scripts/hero-posters.ts",
+    "icons": "node scripts/icons.ts",
     "budget": "node scripts/budget.ts",
     "links": "node scripts/check-links.ts",
     "verify": "npm run lint && npm run format:check && npm run build && npm run budget && npm run links"

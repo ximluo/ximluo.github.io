@@ -1,0 +1,216 @@
+---
+import { getImage } from "astro:assets"
+import type { Piece } from "../content/art"
+
+interface Props {
+  pieces: readonly Piece[]
+}
+
+const items = await Promise.all(
+  Astro.props.pieces.map(async (piece) => {
+    const { width, height } = piece.image
+    const at = async (most: number, quality: number) =>
+      (await getImage({ src: piece.image, format: "avif", width: Math.min(width, most), quality }))
+        .src
+    return { ...piece, ratio: width / height, small: await at(880, 55), large: await at(1600, 58) }
+  }),
+)
+---
+
+{/* Art as text: the titles run on like a sentence, what each is made of in small type at its shoulder. The pointed title's picture shows by the pointer, and a
+     press opens it over the whole window with what it is and what it won, which is also how a touch
+     screen shows it. */}
+<div class="art" data-art>
+  <ul class="art__titles">
+    {items.map(({ title, medium, size, award, alt, small, large, ratio }) => (
+      <li class="art__item">
+        <button
+          class="art__open"
+          type="button"
+          data-small={small}
+          data-large={large}
+          data-ratio={ratio.toFixed(4)}
+          data-alt={alt}
+          data-title={title}
+          data-about={size ? `${medium}, ${size}` : medium}
+          data-award={award && `${award}, Scholastic Art & Writing Awards`}
+        >
+          <span data-ripple>{title}</span>
+          <span class="art__medium">{medium.split(",")[0]}</span>
+        </button>
+      </li>
+    ))}
+  </ul>
+  <figure class="art__figure" aria-hidden="true" data-art-figure>
+    <img class="art__picture" alt="" />
+  </figure>
+  <dialog class="art__viewer" aria-label="Artwork" data-art-viewer>
+    <button class="art__close" type="button" aria-label="Close">
+      <svg viewBox="0 0 9 9" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true">
+        <path
+          fill="currentColor"
+          d="M0 0h2v1h1v1h1v1h1v-1h1v-1h1v-1h2v2h-1v1h-1v1h-1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1v1h-1v1h-1v1h-2v-2h1v-1h1v-1h1v-1h-1v-1h-1v-1h-1z"
+        />
+      </svg>
+    </button>
+    <figure class="art__sheet">
+      <img class="art__large" alt="" />
+      <figcaption class="art__caption">
+        <p class="art__name"></p>
+        <p class="art__about"></p>
+        <p class="art__won"></p>
+      </figcaption>
+    </figure>
+  </dialog>
+</div>
+
+<script src="../scripts/art.ts"></script>
+
+<style>
+  .art__titles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.42em;
+    font-size: var(--large);
+    line-height: 1.22;
+    letter-spacing: -0.025em;
+  }
+
+  .art__open {
+    position: relative;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: zoom-in;
+    transition: opacity 260ms var(--ease-out);
+  }
+
+  .art:has([data-current]) .art__open:not([data-current]) {
+    opacity: 0.22;
+  }
+
+  .art__figure {
+    position: fixed;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .art__figure[data-on] {
+    visibility: visible;
+  }
+
+  .art__picture {
+    width: var(--w);
+    height: var(--h);
+    object-fit: cover;
+  }
+
+  .art__medium {
+    margin-left: 0.5em;
+    font-size: var(--small);
+    line-height: 1;
+    letter-spacing: 0;
+    vertical-align: 1.5em;
+    white-space: nowrap;
+  }
+
+  .art__viewer {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    background: var(--wall);
+    color: var(--ink);
+    cursor: zoom-out;
+  }
+
+  .art__viewer::backdrop {
+    background: var(--wall);
+  }
+
+  .art__viewer[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .art__close {
+    position: absolute;
+    top: 8px;
+    right: calc(var(--grid) - 13px);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  /* The picture is as large as leaves room for the cross above it and its words below. */
+  .art__large {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: calc(100vw - 2 * var(--grid));
+    max-height: calc(100dvh - 172px);
+  }
+
+  .art__caption {
+    margin-top: 12px;
+  }
+
+  .art__viewer:focus {
+    outline: none;
+  }
+
+  .art__about,
+  .art__won {
+    font-size: var(--small);
+    line-height: var(--small-line);
+  }
+
+  :global(:root:has(.art__viewer[open])) {
+    overflow: hidden;
+  }
+
+  /* Safari carries the body's colour behind its buttons, which is the grass's near a page's end. */
+  :global(:root:has(.art__viewer[open]) body) {
+    background-color: var(--wall) !important;
+  }
+
+  /* On phones and tablets that sits level with the title, and on a phone each title has its own line. */
+  @media (max-width: 1023px), (hover: none) {
+    .art__titles {
+      column-gap: 0.7em;
+    }
+
+    .art__medium {
+      margin-left: 0.4em;
+      vertical-align: baseline;
+    }
+  }
+
+  @media (max-width: 599px) {
+    .art__item {
+      flex-basis: 100%;
+    }
+  }
+
+  @media (hover: none) {
+    .art__figure {
+      display: none;
+    }
+  }
+</style>

@@ -3,7 +3,6 @@ import { Font } from "astro:assets"
 import Footer from "../components/Footer.astro"
 import Header from "../components/Header.astro"
 import { site, type Section } from "../content/site"
-import { heroAlt } from "../lib/hero-live"
 import { pagePath } from "../lib/paths"
 import "../styles/tokens.css"
 import "../styles/base.css"
@@ -14,14 +13,17 @@ interface Props {
   title?: string
   description: string
   /** The header, with this section marked as current. */
-  header: { current?: Section; align: "grid" | "edge" }
+  header: { current?: Section; over?: boolean }
   noindex?: boolean
+  /** The picture shown with a shared link; the garden's unless a page has its own. */
+  card?: { src: string; width: number; height: number; alt: string } | undefined
 }
 
-const { title, description, header, noindex = false } = Astro.props
+const { title, description, header, noindex = false, card } = Astro.props
 const fullTitle = title ? `${title} · ${site.name}` : site.name
 const canonical = new URL(pagePath(Astro.url), Astro.site).href
-const image = new URL("/og.jpg", Astro.site).href
+const preview = card ?? { src: "/og.jpg", width: 1200, height: 630, alt: site.cardAlt }
+const image = new URL(preview.src, Astro.site).href
 ---
 
 <!doctype html>
@@ -32,64 +34,34 @@ const image = new URL("/og.jpg", Astro.site).href
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <meta name="theme-color" media="(max-width: 599px)" content={site.wall.phone} />
-    <meta
-      name="theme-color"
-      media="(min-width: 600px) and (max-width: 1023px)"
-      content={site.wall.tablet}
-    />
-    <meta name="theme-color" media="(min-width: 1024px)" content={site.wall.desktop} />
+    <meta name="theme-color" content={site.wall} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={image} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={heroAlt} />
+    <meta property="og:image:width" content={String(preview.width)} />
+    <meta property="og:image:height" content={String(preview.height)} />
+    <meta property="og:image:alt" content={preview.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
-    <Font cssVariable="--font-imbue" preload />
-    <Font cssVariable="--font-piazzolla" preload />
-    {/* A page change morphs only the project picture the two pages share (src/styles/transitions.css).
-         Any other named picture would be drawn over the moving one as it fades, so it loses its name
-         and fades with its page. Inline in the head, so it is listening before the first render. */}
-    <script is:inline>
-      {
-        const shareOnly = (url) => {
-          const shared = [url, location.href].map(
-            (page) => "project-" + new URL(page).pathname.slice(1),
-          )
-          for (const picture of document.querySelectorAll("[style*='view-transition-name']"))
-            if (!shared.includes(picture.style.viewTransitionName))
-              picture.style.viewTransitionName = "none"
-        }
-        addEventListener("pageswap", (event) => {
-          const to = event.activation?.entry?.url
-          if (event.viewTransition && to) shareOnly(to)
-        })
-        addEventListener("pagereveal", (event) => {
-          const from = window.navigation?.activation?.from?.url
-          if (event.viewTransition && from) shareOnly(from)
-        })
-      }
-    </script>
+    <Font cssVariable="--font-redaction" preload={[{ weight: 400, style: "normal" }]} />
     <slot name="head" />
   </head>
   <body>
-    <Header current={header.current} align={header.align} />
+    <Header current={header.current} over={header.over} />
     <main>
       <slot />
     </main>
-    <Footer align={header.align} />
+    <Footer />
     <script src="../scripts/site.ts"></script>
   </body>
 </html>

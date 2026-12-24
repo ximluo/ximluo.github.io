@@ -1,0 +1,131 @@
+---
+import Media from "./Media.astro"
+import still from "../assets/garden/still.jpg"
+import stillPhone from "../assets/garden/still-phone.jpg"
+import { site } from "../content/site"
+
+/* The hero: a still of the garden first, which is all there is without JavaScript or WebGL2, then the live
+   one (src/scripts/garden) in its place. The name is ordinary text over it. */
+const words = site.name.split(" ")
+---
+
+<div class="garden" data-garden>
+  <Media
+    class="garden__still"
+    layouts={[
+      { image: stillPhone, media: "(max-width: 599px)", widths: [390, 640], sizes: "50vw" },
+      { image: still, widths: [960, 1440], sizes: "70vw" },
+    ]}
+    alt=""
+    loading="eager"
+    fetchpriority="high"
+  />
+  <canvas class="garden__canvas" aria-hidden="true"></canvas>
+  <h1 class="garden__name" aria-label={site.name}>
+    {words.map((word) => (
+      <span class="garden__word" aria-hidden="true">
+        {[...word].map((letter) => (
+          <span class="garden__letter" data-letter>
+            {letter}
+          </span>
+        ))}
+      </span>
+    ))}
+  </h1>
+  <button
+    class="garden__spot"
+    type="button"
+    aria-label="Blow the dandelion"
+    data-blow
+    hidden
+  ></button>
+  <button class="garden__spot" type="button" aria-label="Let the sun set" data-sun hidden></button>
+</div>
+
+<script src="../scripts/garden/index.ts"></script>
+
+<style>
+  .garden {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 480px;
+    overflow: clip;
+    isolation: isolate;
+    color: #fff;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .garden__still {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* The live picture has see-through edges, so the still goes once it is up. */
+  .garden[data-live] .garden__still {
+    opacity: 0;
+    transition: opacity 300ms linear 500ms;
+  }
+
+  .garden__still :global(img) {
+    object-position: 100% 100%;
+  }
+
+  .garden__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 500ms linear;
+  }
+
+  .garden[data-live] .garden__canvas {
+    opacity: 1;
+  }
+
+  .garden__name {
+    position: absolute;
+    top: clamp(72px, 11svh, 120px);
+    left: calc(max(0px, (100% - var(--frame)) / 2) + var(--grid) - 0.03em);
+    font-size: min(17.6vw, 31svh, 300px);
+    line-height: 0.86;
+    letter-spacing: -0.032em;
+    pointer-events: none;
+  }
+
+  .garden__word {
+    display: block;
+    white-space: nowrap;
+  }
+
+  .garden__spot {
+    position: absolute;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+
+  .garden__spot:focus-visible {
+    outline-color: #fff;
+  }
+
+  /* On an iPhone it carries on behind Safari's buttons to the foot of the screen. */
+  @supports (-webkit-touch-callout: none) {
+    .garden {
+      height: calc(100lvh + 96px);
+    }
+  }
+
+  @media (max-aspect-ratio: 4 / 5) {
+    .garden__name {
+      top: 72px;
+      font-size: min(28.2vw, 21svh);
+    }
+  }
+</style>

@@ -1,67 +1,84 @@
 ---
-import Print from "../components/Print.astro"
-import WorkIndex from "../components/WorkIndex.astro"
-import { index, prints } from "../content/work"
+import ArtList from "../components/ArtList.astro"
+import WorkRow from "../components/WorkRow.astro"
+import { pieces } from "../content/art"
+import { more, selected } from "../content/work"
 import Base from "../layouts/Base.astro"
+
+const PER_ROW = 5
+const count = Math.ceil(more.length / PER_ROW)
+const rows = Array.from({ length: count }, (_, row) =>
+  more.slice(Math.ceil((row * more.length) / count), Math.ceil(((row + 1) * more.length) / count)),
+)
 ---
 
 <Base
   title="Work"
-  description="GPU rendering, machine learning and software: a WebGPU biome simulator, PetSteps, Relight, Rewind, a Gaussian splat viewer, a CUDA path tracer and more."
-  header={{ current: "work", align: "grid" }}
+  description="Real-time graphics, machine learning and software by Ximing Luo: a WebGPU biome simulator, NeuroScent, Relight, a CUDA path tracer and more, and drawings, engravings and sculpture."
+  header={{ current: "work" }}
 >
   <div class="work frame">
-    <h1 class="work__title">Work</h1>
-    <ul class="work__prints">
-      {prints.map((item) => (
-        <li>
-          <Print item={item} />
-        </li>
+    <h1 class="work__title title" data-pixels>
+      Work
+    </h1>
+    <WorkRow items={selected} />
+    {/* The rest of the projects are the same strips, shorter, in rows as even as their number allows. */}
+    <div class="work__more">
+      {rows.map((row) => (
+        <WorkRow items={row} small />
       ))}
-    </ul>
-    <WorkIndex items={index} />
+    </div>
+    <section class="work__section" id="art">
+      <h2 class="work__heading title" data-pixels>
+        Art
+      </h2>
+      <ArtList pieces={pieces} />
+    </section>
   </div>
 </Base>
 
-<script src="../scripts/work.ts"></script>
-
 <style>
   .work {
-    padding: 36px var(--grid) 56px;
+    padding: 56px var(--grid) 88px;
   }
 
-  .work__title {
-    font-size: var(--display-2);
-    line-height: var(--display-2-line);
+  .work__title,
+  .work__heading {
+    margin-bottom: 28px;
   }
 
-  .work__prints {
+  .work__more {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--gutter);
-    margin: 28px 0 48px;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 12px;
+    margin-top: 8px;
+  }
+
+  .work__section {
+    margin-top: 88px;
+    scroll-margin-top: 32px;
   }
 
   @media (max-width: 1023px) {
-    .work {
-      padding-bottom: 44px;
-    }
-
-    .work__prints {
-      gap: 20px;
-      margin-bottom: 36px;
+    .work__more {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px 12px;
+      margin-top: 28px;
     }
   }
 
   @media (max-width: 599px) {
     .work {
-      padding: 20px var(--grid) 36px;
+      padding: 24px var(--grid) 56px;
     }
 
-    .work__prints {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 28px;
-      margin: 20px 0 24px;
+    .work__title,
+    .work__heading {
+      margin-bottom: 18px;
+    }
+
+    .work__section {
+      margin-top: 64px;
     }
   }
 </style>

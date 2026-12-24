@@ -1,0 +1,184 @@
+---
+import Painted from "./Painted.astro"
+import type { WorkItem } from "../content/work"
+
+interface Props {
+  items: readonly WorkItem[]
+  /** Shorter strips for the projects after the first four, whose line shows only when pointed at. */
+  small?: boolean
+}
+
+const { items, small = false } = Astro.props
+const widths = [170, 240, 350, 480, 640, 800]
+const sizes = small
+  ? "(max-width: 1023px) 32vw, 480px"
+  : "(max-width: 1023px) calc((100vw - 60px) / 2), 640px"
+---
+
+{/* Strips that share the row's width. The pointed one opens wide and its paint is wiped off. */}
+<ul class:list={["projects", { "projects--small": small }]}>
+  {items.map((item) => (
+    <li class="project-card">
+      <a
+        class="project-card__link"
+        href={`/${item.id}`}
+        data-project={item.title}
+        data-region="work_row"
+      >
+        <div class="project-card__picture">
+          <Painted item={item} widths={widths} sizes={sizes} />
+          <span class="project-card__open" aria-hidden="true">
+            Open
+          </span>
+        </div>
+        <h3 class="project-card__title">
+          <span data-ripple>{item.title}</span>
+        </h3>
+        <p class="project-card__line">{item.line.text}</p>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .projects {
+    display: flex;
+    gap: var(--gutter);
+  }
+
+  .project-card {
+    flex: 1 1 0;
+    min-width: 0;
+    transition: flex-grow 520ms var(--ease-out);
+  }
+
+  .project-card__link {
+    display: block;
+  }
+
+  .project-card__picture {
+    position: relative;
+    height: var(--strip, 420px);
+  }
+
+  .project-card__open {
+    position: absolute;
+    z-index: 2;
+    left: 12px;
+    bottom: 12px;
+    padding: 4px 14px 5px;
+    border-radius: 99px;
+    background: #fff;
+    color: var(--ink);
+    font-size: var(--small);
+    line-height: var(--small-line);
+    opacity: 0;
+    transition: opacity var(--fade) var(--ease-out);
+  }
+
+  .project-card__title {
+    margin-top: 10px;
+    overflow: clip;
+    font-size: var(--body);
+    line-height: var(--body-line);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .project-card__line {
+    height: calc(var(--small-line) * 3);
+    overflow: clip;
+    font-size: var(--small);
+    line-height: var(--small-line);
+    text-wrap: pretty;
+  }
+
+  .projects--small {
+    --strip: 200px;
+  }
+
+  .projects--small .project-card__line {
+    height: var(--small-line);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 260ms var(--ease-out);
+  }
+
+  .projects--small .project-card:focus-within .project-card__line {
+    opacity: 1;
+  }
+
+  .project-card:focus-within {
+    --bare: 1;
+    flex-grow: 2.6;
+  }
+
+  .project-card__link:focus-visible .project-card__open {
+    opacity: 1;
+  }
+
+  /* Without a pointer, a picture in the middle of the screen shows itself (src/scripts/work.ts). */
+  .project-card[data-bare] {
+    --bare: 1;
+  }
+
+  @media (hover: hover) {
+    .project-card:hover {
+      --bare: 1;
+      flex-grow: 2.6;
+    }
+
+    .project-card__link:hover .project-card__open {
+      opacity: 1;
+    }
+
+    .projects--small .project-card:hover .project-card__line {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .projects {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px var(--gutter);
+    }
+
+    .project-card__picture {
+      height: auto;
+      aspect-ratio: 1;
+    }
+
+    .project-card__title {
+      white-space: normal;
+    }
+
+    .project-card__line {
+      height: auto;
+    }
+
+    /* The rows join into the one grid around them. */
+    .projects--small {
+      display: contents;
+    }
+
+    .projects--small .project-card {
+      list-style: none;
+    }
+
+    .projects--small .project-card__title {
+      font-size: var(--small);
+      line-height: var(--small-line);
+    }
+
+    .projects--small .project-card__line {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-card {
+      transition: none;
+    }
+  }
+</style>

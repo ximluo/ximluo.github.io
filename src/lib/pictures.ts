@@ -50,7 +50,7 @@ export async function fallbackSrc(image: ImageMetadata, format: "jpg" | "webp" =
     src: image,
     format,
     width: Math.min(image.width, 1280),
-    background: site.wall.desktop,
+    background: site.wall,
   })
   return src
 }

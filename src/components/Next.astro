@@ -10,14 +10,28 @@ const { next } = Astro.props
 const { href, title } = next ?? { href: "/work", title: "Work" }
 ---
 
-<nav class="next" aria-label="Next page">
+<nav class="next" aria-label="More work">
   <a class="next__link" href={href}>
-    <span class="label">{next ? "Next" : "Back to"}</span> <span class="next__title">{title}</span>
+    <span class="label">{next ? "Next" : "Back to"}</span>{" "}
+    <span class="next__title" data-ripple>
+      {title}
+    </span>
   </a>
+  {next && (
+    <a class="next__link" href="/work">
+      <span class="next__title" data-ripple>
+        All work
+      </span>
+    </a>
+  )}
 </nav>
 
 <style>
   .next {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: var(--gutter);
     padding-top: 15px;
     border-top: 1px solid var(--ink);
   }
@@ -31,9 +45,9 @@ const { href, title } = next ?? { href: "/work", title: "Work" }
 
   .next__title {
     font-family: var(--display);
-    font-weight: 300;
-    font-size: var(--display-3);
-    line-height: var(--display-3-line);
+    font-weight: 400;
+    font-size: var(--body);
+    line-height: var(--body-line);
   }
 
   @media (hover: hover) {

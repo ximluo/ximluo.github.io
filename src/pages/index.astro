@@ -1,9 +1,9 @@
 ---
-import HeroLive from "../components/HeroLive.astro"
-import HomeRow from "../components/HomeRow.astro"
-import { bands, contact, sections, site } from "../content/site"
+import Garden from "../components/Garden.astro"
+import WorkRow from "../components/WorkRow.astro"
+import { contact, site } from "../content/site"
+import { selected } from "../content/work"
 import Base from "../layouts/Base.astro"
-import { heroPosters } from "../lib/hero-live"
 
 const person = {
   "@context": "https://schema.org",
@@ -17,19 +17,8 @@ const person = {
 }
 ---
 
-<Base description={site.description} header={{ align: "grid" }}>
+<Base description={site.description} header={{ over: true }}>
   <Fragment slot="head">
-    {heroPosters.map(({ media, avif, sizes }) => (
-      <link
-        rel="preload"
-        as="image"
-        type="image/avif"
-        media={media}
-        imagesrcset={avif}
-        imagesizes={sizes}
-        fetchpriority="high"
-      />
-    ))}
     <script is:inline type="application/ld+json" set:html={JSON.stringify(person)} />
     <!-- Links of the old site's shape (/?open=<id>, /?art=<id>, /?about, and /index, which GitHub Pages
          answers with this page) still land on their page. -->
@@ -41,7 +30,7 @@ const person = {
           open && /^[a-z0-9-]+$/.test(open)
             ? `/${open}`
             : query.has("art")
-              ? "/art"
+              ? "/work#art"
               : query.has("about") || query.has("recognition")
                 ? "/about"
                 : query.has("index") || location.pathname === "/index"
@@ -52,56 +41,61 @@ const person = {
     </script>
   </Fragment>
 
-  <h1 class="visually-hidden">{site.name}</h1>
-  <div class="home__hero">
-    <HeroLive />
-    <p class="home__statement frame">{site.statement}</p>
-  </div>
-  {/* A list rather than a second "Sections" landmark: the header above is the page's navigation. */}
-  <ul class="rows frame">
-    {sections.map(({ id, label, href }) => (
-      <HomeRow label={label} href={href} band={bands[id]} />
-    ))}
-  </ul>
+  <Garden />
+  <section class="home frame">
+    <h2 class="home__heading" data-pixels>
+      Selected work
+    </h2>
+    <WorkRow items={selected} />
+    <p class="home__more">
+      <a class="home__link" href="/work">
+        <span data-ripple>All work</span>
+      </a>
+      <a class="home__link" href="/work#art">
+        <span data-ripple>Art</span>
+      </a>
+    </p>
+  </section>
 </Base>
 
 <style>
-  /* On Home the header lies over the top of the hero, where it stands on every other page, so the hero
-     is the whole first screen. */
-  :global(body > .header) {
-    position: absolute;
-    z-index: 1;
-    inset: 0 0 auto;
+  .home {
+    padding: 64px var(--grid) 88px;
   }
 
-  .home__hero {
-    position: relative;
+  .home__heading {
+    margin-bottom: 20px;
+    font-size: var(--heading);
+    line-height: var(--heading-line);
+    text-wrap: balance;
   }
 
-  /* The statement stands at the hero's foot, on the grid, just above the rows. */
-  .home__statement {
-    position: absolute;
-    inset: auto 0 30px;
-    padding-inline: var(--grid);
-    font-size: var(--text-2);
-    line-height: var(--text-2-line);
-    pointer-events: none;
+  .home__more {
+    display: flex;
+    gap: 0.7em;
+    margin-top: 40px;
+    font-size: var(--large);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
   }
 
-  /* The rows follow the hero directly and the footer follows them. How strong a row's picture is at
-     rest and on the hovered row, and how far that row's arrow moves. */
-  .rows {
-    --band-rest: 0.8;
-    --band-hover: 1;
-    --arrow-shift: 4px;
-    padding-inline: var(--grid);
+  .home__link {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.14em;
   }
 
   @media (max-width: 599px) {
-    .home__statement {
-      bottom: 24px;
-      font-size: var(--text-3);
-      line-height: var(--text-3-line);
+    .home {
+      padding: 40px var(--grid) 56px;
+    }
+
+    .home__heading {
+      margin-bottom: 36px;
+    }
+
+    .home__more {
+      margin-top: 36px;
     }
   }
 </style>

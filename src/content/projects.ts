@@ -1,6 +1,6 @@
 import type { Fact, Figure, Link } from "./types"
 import { explorations } from "./explorations"
-import { index, prints } from "./work"
+import { more, selected } from "./work"
 import biomeHero from "../assets/projects/biome-simulator/hero.png"
 import biomeHeroMotion from "../assets/projects/biome-simulator/hero.avif"
 import biomeRain from "../assets/projects/biome-simulator/rain.png"
@@ -12,9 +12,6 @@ import biomeDroughtMotion from "../assets/projects/biome-simulator/drought.avif"
 import biomeMeadow from "../assets/projects/biome-simulator/meadow.png"
 import biomeMeadowMotion from "../assets/projects/biome-simulator/meadow.avif"
 import adobeMax from "../assets/projects/petsteps/adobe-max.png"
-import adobeFeature from "../assets/projects/petsteps/adobe-feature.jpg"
-import petstepsOutfits from "../assets/projects/petsteps/outfits.png"
-import petstepsOutfitsMotion from "../assets/projects/petsteps/outfits.avif"
 import eirenePhoto from "../assets/projects/relight/eirene-photo.png"
 import eireneRelit from "../assets/projects/relight/eirene-relit.png"
 import eireneRelitMotion from "../assets/projects/relight/eirene-relit.avif"
@@ -23,12 +20,15 @@ import draperyMotion from "../assets/projects/relight/drapery.avif"
 import rewind from "../assets/work/rewind.jpg"
 import bicycle from "../assets/projects/gaussian-splat-viewer/bicycle.jpg"
 import cuda from "../assets/work/cuda-path-tracer.jpg"
+import cudaDragon from "../assets/work/cuda-dragon.jpg"
 import samples16 from "../assets/projects/cuda-path-tracer/samples-16.jpg"
 import denoised from "../assets/projects/cuda-path-tracer/denoised.jpg"
 import neuroscent from "../assets/work/neuroscent.jpg"
 import pennMobile from "../assets/work/penn-mobile.jpg"
 import paperworld from "../assets/work/paperworld.jpg"
 import folds from "../assets/projects/paperworld/folds.jpg"
+import solver from "../assets/projects/paperworld/solver.png"
+import solverMotion from "../assets/projects/paperworld/solver.avif"
 import day from "../assets/projects/paperworld/day.jpg"
 
 export interface Project {
@@ -45,12 +45,14 @@ export interface Project {
   figures: readonly Figure[]
   references: readonly string[]
   credits?: string
+  /** A YouTube video, which the hero picture is the poster of and opens. */
+  video?: string
 }
 
 const codeOnGitHub = (href: string): Link => ({ label: "Code on GitHub", href })
 
 /** The project pages. The Next links follow the Work page's order (work.ts), not the order here. */
-export const projects: readonly Project[] = [
+const main: readonly Project[] = [
   {
     id: "biome-simulator",
     title: "WebGPU Biome Simulator",
@@ -165,26 +167,7 @@ export const projects: readonly Project[] = [
         },
       ],
     },
-    figures: [
-      {
-        pictures: [
-          {
-            image: petstepsOutfits,
-            motion: petstepsOutfitsMotion,
-            alt: "An iOS app that turns your daily steps into caring for a virtual pet.",
-          },
-        ],
-      },
-      {
-        pictures: [
-          {
-            image: adobeFeature,
-            alt: "Adobe’s Creative Cloud student page featuring the PetSteps app icon drawn in Photoshop.",
-          },
-        ],
-        caption: "Featured on Adobe’s Creative Cloud student page.",
-      },
-    ],
+    figures: [],
     references: [],
   },
   {
@@ -350,6 +333,11 @@ export const projects: readonly Project[] = [
     figures: [
       {
         pictures: [
+          { image: cudaDragon, alt: "A glass dragon on a checkered cloth over a wooden floor." },
+        ],
+      },
+      {
+        pictures: [
           { image: samples16, alt: "A Cornell box with a mirror sphere, noisy after 16 samples." },
           { image: denoised, alt: "The same render after denoising, smooth and clean." },
         ],
@@ -426,7 +414,7 @@ export const projects: readonly Project[] = [
   {
     id: "paperworld",
     title: "Paperworld",
-    lead: "An interactive origami pond in Three.js and GLSL. Every model is a crease pattern folded in code, and the flowers unfold as the camera comes close.",
+    lead: "An origami solver, and the pond it folds. Each flower starts as a flat crease pattern, and a bar and hinge solver finds how the sheet folds up from it.",
     stack: ["Three.js", "GLSL"],
     links: [
       { label: "Live demo", href: "https://ximingluo.com/final-project/" },
@@ -444,8 +432,12 @@ export const projects: readonly Project[] = [
       label: "How it works",
       facts: [
         {
+          term: "Solver",
+          text: "Every edge of the crease pattern is a stiff bar and every fold a hinge with a target angle. The solver raises the angles in 24 steps and lets the sheet settle at each one, and the saved poses play back as one fold.",
+        },
+        {
           term: "Flowers",
-          text: "Each flower starts flat as a Yoshimura bloom pattern. A bar and hinge solver folds it in 24 steps, and the fold blends between the saved poses.",
+          text: "The patterns are Yoshimura blooms, with the number of petals and rings as parameters. They unfold as the camera comes close.",
         },
         {
           term: "Water",
@@ -462,6 +454,16 @@ export const projects: readonly Project[] = [
       ],
     },
     figures: [
+      {
+        pictures: [
+          {
+            image: solver,
+            motion: solverMotion,
+            alt: "The solver folding a crease pattern, mountain folds in orange and valley folds in blue.",
+          },
+        ],
+        caption: "The solver at work: mountain folds in orange, valley folds in blue.",
+      },
       {
         pictures: [
           { image: folds, alt: "Three paper flowers on the pond: flat, half folded and closed." },
@@ -486,13 +488,13 @@ export interface PageRef {
   title: string
 }
 
-const titles = new Map([
-  ...projects.map(({ id, title }) => [id, title] as const),
-  ["explorations", explorations.title] as const,
-])
+/** Every project with a page. */
+export const projects: readonly Project[] = [...main, ...explorations]
+
+const titles = new Map(projects.map(({ id, title }) => [id, title] as const))
 
 /** Every page Work links to, in the order Work shows them; the foot of each one links to the next. */
-const sequence: readonly PageRef[] = [...prints, ...index].map(({ id }) => {
+const sequence: readonly PageRef[] = [...selected, ...more].map(({ id }) => {
   const title = titles.get(id)
   if (!title) throw new Error(`Work links to /${id}, which has no page`)
   return { href: `/${id}`, title }

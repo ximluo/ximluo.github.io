@@ -19,12 +19,10 @@ const onAbout = ["apple", "hci-research-jhu", "recognition", "statistical-learni
 const oldArt = [1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14].map((n) => `photo-${n}`)
 
 export const redirects: Record<string, string> = {
-  "/procedural": "/explorations#cherry-tree",
-  "/mini-minecraft": "/explorations#mini-minecraft",
-  "/portals": "/explorations#portals",
-  "/painterly": "/explorations#painterly",
-  "/undertone": "/explorations#undertone",
+  "/procedural": "/cherry-tree",
+  "/explorations": "/work",
+  "/art": "/work#art",
   ...Object.fromEntries(gone.map((id) => [`/${id}`, "/work"])),
   ...Object.fromEntries(onAbout.map((id) => [`/${id}`, "/about"])),
-  ...Object.fromEntries(oldArt.map((id) => [`/art/${id}`, "/art"])),
+  ...Object.fromEntries(oldArt.map((id) => [`/art/${id}`, "/work#art"])),
 }

@@ -1,3 +1,5 @@
+import { sprout } from "./sprout"
+
 const COPIED_FOR = 1200
 
 /** Clicking Email copies the address and says so for a moment. The link keeps its mailto: address,
@@ -21,6 +23,8 @@ export function copyEmailOnClick(): void {
         if (!restore) link.style.width = `${link.getBoundingClientRect().width}px`
         link.textContent = "Copied"
         status.textContent = "Copied"
+        const box = link.getBoundingClientRect()
+        sprout(box.left + scrollX + box.width / 2, box.top + scrollY - 2)
         clearTimeout(restore)
         restore = window.setTimeout(() => {
           link.textContent = label

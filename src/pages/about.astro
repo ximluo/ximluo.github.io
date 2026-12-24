@@ -5,7 +5,7 @@ import { about } from "../content/about"
 import Base from "../layouts/Base.astro"
 ---
 
-<Base title="About" description={about.bio} header={{ current: "about", align: "grid" }}>
-  <Font slot="head" cssVariable="--font-piazzolla-medium" preload />
+<Base title="About" description={about.bio} header={{ current: "about" }}>
+  <Font slot="head" cssVariable="--font-redaction" preload={[{ weight: 700 }]} />
   <About />
 </Base>
