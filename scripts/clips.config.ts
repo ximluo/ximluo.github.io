@@ -41,6 +41,16 @@ const config: ClipConfig = {
       loop: "seamless",
       firstFrame: true,
     },
+    // The shrine in daylight, seen from a camera that swings slowly round and back.
+    {
+      id: "cherry-tree",
+      source: "cherry-tree/swing-972x648.mp4",
+      size: [600, 400],
+      fps: 30,
+      crf: 50,
+      loop: "seamless",
+      firstFrame: true,
+    },
     // A photo becoming a painting.
     {
       id: "painterly",

@@ -9,7 +9,7 @@ import splat from "../assets/projects/gaussian-splat-viewer/bicycle.jpg"
 import cuda from "../assets/work/cuda-dragon.jpg"
 import neuroscent from "../assets/work/neuroscent.jpg"
 import paperworld from "../assets/clips/paperworld.jpg"
-import cherryTree from "../assets/work/explorations.jpg"
+import cherryTree from "../assets/clips/cherry-tree.jpg"
 import portals from "../assets/work/portals.jpg"
 import painterly from "../assets/projects/explorations/painterly-painting.png"
 import undertone from "../assets/clips/undertone.jpg"
@@ -101,6 +101,7 @@ export const more: readonly WorkItem[] = [
     title: "Sakuya’s Cherry Tree",
     line: { text: "A watercolor shrine in Unity" },
     image: cherryTree,
+    clip: clip("cherry-tree"),
     alt: "A watercolor cherry tree beside a shrine gate and a stone lantern.",
   },
   {
