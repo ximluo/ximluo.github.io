@@ -93,6 +93,8 @@ const words = site.name.split(" ")
     font-size: min(17.6vw, 31svh, 300px);
     line-height: 0.86;
     letter-spacing: -0.032em;
+    /* The g reaches past its own box, where Safari would cut it off. */
+    padding-right: 0.12em;
     pointer-events: none;
   }
 

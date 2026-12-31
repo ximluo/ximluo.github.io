@@ -5,7 +5,7 @@ import Figure from "../components/Figure.astro"
 import ProjectIntro from "../components/ProjectIntro.astro"
 import { projects, type Project as ProjectContent } from "../content/projects"
 import Project from "../layouts/Project.astro"
-import { shareCard } from "../lib/painted"
+import { shareCard } from "../lib/share-card"
 import { youtube } from "../lib/youtube"
 
 export const getStaticPaths = (() =>
@@ -58,7 +58,8 @@ const card = await shareCard(id, first.image, first.alt)
   {credits && <p class="credits">{credits}</p>}
 </Project>
 
-<script src="../scripts/video.ts"></script>
+{id === "relight" && <script src="../scripts/relight.ts"></script>}
+{video && <script src="../scripts/video.ts"></script>}
 
 <style>
   .references {

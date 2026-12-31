@@ -6,9 +6,11 @@
 
 [data-clip] > video {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  /* A pixel past each edge, where a video's own edge can show as a dark line. */
+  inset: -1px;
+  width: calc(100% + 2px);
+  max-width: none;
+  height: calc(100% + 2px);
   object-fit: cover;
   opacity: 0;
   pointer-events: none;

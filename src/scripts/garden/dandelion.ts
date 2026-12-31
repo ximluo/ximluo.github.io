@@ -1,18 +1,26 @@
-import type { Layout, Root } from "./painting"
-import { clamp, mix, mulberry, noise } from "./random"
+import type { Layout } from "./painting"
+import type { Root } from "./strokes"
+import { clamp, mix, mulberry, noise, smooth } from "./random"
 import { LINE_STRIDE } from "./renderer"
 
-/* The dandelion clock, drawn as a photogram would leave it: white hairlines. Seeds hold still on the head
+/* The dandelion clock: hairs as thin as the screen allows, white where the light reaches them and blue round
+   the back. It has lost some seeds on the side the wind takes them. Seeds hold still on the head
    until air moves them. A freed seed is carried by the wind and sinks slowly, upright under its parachute;
    where it touches the ground, `land` is told, and once the air has been calm the head grows back. */
 
-const HAIRS = 15
+const HAIRS = 28
+type Vector = [number, number, number]
+
+/** Lines a seed takes at most: its stalk, its fruit and its hairs, each in two pieces. */
+const LINES = HAIRS * 2 + 4
+/** The light comes from high on the left, a little in front. */
+const LIGHT: Vector = [-0.66, -0.52, 0.54]
+/** Where the wind has already been: seeds are few around here. */
+const BARE: Vector = [-0.74, 0.5, 0.45]
 /** Seconds of calm before the head grows back. */
 const CALM = 2.5
 /** Fall speed of a seed in still air, in hero heights a second. */
 const SINK = 0.06
-
-type Vector = [number, number, number]
 
 const enum State {
   Held,
@@ -36,9 +44,12 @@ interface Seed {
   size: number
   /** How large it is drawn; a flying seed may drift toward the viewer. */
   scale: number
+  /** How long its stalk is, and how far it bows. */
+  readonly reach: number
+  readonly bow: number
   readonly nearness: number
   readonly ground: number
-  readonly hairs: readonly { angle: number; spread: number; length: number }[]
+  readonly hairs: readonly { angle: number; spread: number; length: number; fine: number }[]
 }
 
 const unit = (v: Vector): Vector => {
@@ -69,13 +80,13 @@ export class Dandelion {
   private time = 0
   private layout: Layout
   private readonly land: (at: Root) => void
-  /** Specks of pollen, square like pixels. */
+  /** Specks of pollen. */
   private readonly pollen: number
 
   constructor(layout: Layout, land: (at: Root) => void) {
-    const count = layout.bare ? 110 : 210
-    this.pollen = layout.bare ? 24 : 46
-    this.lines = new Float32Array((count * (HAIRS * 2 + 2) + this.pollen * 2 + 64) * LINE_STRIDE)
+    const count = layout.bare ? 90 : 190
+    this.pollen = layout.bare ? 14 : 34
+    this.lines = new Float32Array((count * LINES + this.pollen * 2 + 90) * LINE_STRIDE)
     this.layout = layout
     this.land = land
     const { random } = this
@@ -83,12 +94,13 @@ export class Dandelion {
       const y = 1 - ((i + 0.5) / count) * 2
       const ring = Math.sqrt(1 - y * y)
       const turn = i * 2.399963
-      const loose = () => (random() - 0.5) * 0.16
+      const loose = () => (random() - 0.5) * 0.3
       const seat = unit([
         Math.cos(turn) * ring + loose(),
         y + loose(),
         Math.sin(turn) * ring + loose(),
       ])
+      if (random() < smooth(0.62, 0.93, dot(seat, BARE)) * 0.92) continue
       const seed: Seed = {
         state: State.Held,
         seat,
@@ -99,12 +111,15 @@ export class Dandelion {
         wait: 0,
         size: 1,
         scale: 1,
+        reach: mix(0.84, 1.07, Math.sqrt(random())),
+        bow: (random() - 0.5) * 0.2,
         nearness: mix(0.75, 1.55, random()),
         ground: random(),
         hairs: Array.from({ length: HAIRS }, (_, k) => ({
           angle: ((k + (random() - 0.5) * 0.7) / HAIRS) * Math.PI * 2,
-          spread: mix(0.95, 1.3, random()),
-          length: mix(0.27, 0.36, random()),
+          spread: mix(0.95, 1.66, random()),
+          length: mix(0.22, 0.34, random()),
+          fine: mix(0.45, 1, random()),
         })),
       }
       this.seeds.push(seed)
@@ -135,9 +150,9 @@ export class Dandelion {
 
   private seatSeed(seed: Seed): void {
     const { head } = this.layout
-    const reach = head.radius * 0.74
+    const reach = head.radius * 0.74 * seed.reach
     const [x, y, z] = seed.seat
-    seed.at = [head.x + x * reach, head.y + y * reach, z * reach]
+    seed.at = [head.x + x * reach, head.y + y * reach * 0.97, z * reach]
     seed.axis = [...seed.seat]
     seed.side = upright(Math.abs(y) < 0.9 ? [0, 1, 0] : [1, 0, 0], seed.axis)
     seed.velocity = [0, 0, 0]
@@ -274,6 +289,7 @@ export class Dandelion {
       y1: number,
       width: number,
       strength: number,
+      tone = 1,
     ): void => {
       const o = this.count++ * LINE_STRIDE
       lines[o] = x0
@@ -282,67 +298,90 @@ export class Dandelion {
       lines[o + 3] = y1
       lines[o + 4] = width
       lines[o + 5] = strength
+      lines[o + 6] = tone
     }
 
-    /* The stalk, thickening a little toward the ground. */
-    /* On Home it ends inside the pixels the picture breaks into. */
-    const foot = this.layout.bare ? 1.03 : 0.955
-    const bow = head.radius * 0.34
-    const steps = 22
+    /* The stalk, thickening a little toward the ground and paler down the side the light is on. */
+    const foot = this.layout.bare ? 1.03 : 1.01
+    const bow = head.radius * 0.42
+    const steps = 26
     const stalk = (t: number): [number, number] => [
-      head.x + Math.sin(t * Math.PI * 0.62) * bow,
+      head.x + Math.sin(t * Math.PI * 0.66) * bow,
       mix(head.y, foot, t),
     ]
     for (let i = 0; i < steps; i++) {
       const [x0, y0] = stalk(i / steps)
       const [x1, y1] = stalk((i + 1.1) / steps)
-      line(x0, y0, x1, y1, mix(0.0034, 0.0058, i / steps), 0.99)
+      const width = mix(0.0032, 0.0056, i / steps)
+      const tone = mix(0.62, 0.36, i / steps)
+      line(x0, y0, x1, y1, width, 0.99, tone)
+      line(x0 - width * 0.24, y0, x1 - width * 0.24, y1, width * 0.34, 0.8, tone + 0.3)
     }
-    /* The receptacle the seeds sit on. */
-    for (let i = -4; i <= 4; i++) {
-      const w = Math.sqrt(1 - (i / 4.6) ** 2) * head.radius * 0.06
-      const y = head.y + i * head.radius * 0.012
-      line(head.x - w, y, head.x + w, y, head.radius * 0.018, 0.99)
+    /* The bracts, folded back down the stalk, and the button the seeds sit on. */
+    for (let i = 0; i < 9; i++) {
+      const a = mix(0.2, Math.PI - 0.2, i / 8)
+      const r = head.radius * mix(0.13, 0.19, (i * 0.37) % 1)
+      const x = head.x + Math.cos(a) * r * 0.75
+      line(head.x, head.y + r * 0.2, x, head.y + r * (0.45 + Math.sin(a) * 0.7), 0.0016, 0.85, 0.5)
+    }
+    const button = head.radius * 0.066
+    const seat = () => {
+      for (let i = -5; i <= 5; i++) {
+        const w = Math.sqrt(1 - (i / 5.6) ** 2) * button
+        const y = head.y + (i / 5) * button * 0.86
+        line(head.x - w, y, head.x + w, y, button * 0.24, 0.99, mix(0.6, 0.24, (i + 5) / 10))
+      }
     }
 
+    let seated = false
     for (const seed of this.seeds) {
+      /* The button hides the seeds behind it and is hidden by the ones in front. */
+      if (!seated && seed.seat[2] > -0.1) {
+        seat()
+        seated = true
+      }
       if (seed.size <= 0) continue
       const free = seed.state === State.Flying || (seed.state === State.Gone && seed.wait > 0)
       const r = head.radius * seed.scale
-      const depth = free ? 0.99 : mix(0.34, 0.99, clamp(seed.seat[2] * 0.6 + 0.5))
       const grown = seed.size
       const [ax, ay] = seed.axis
-      const stalkLength = (free ? 0.6 : 0.66) * r
+      /* Seeds at the back are blue and faint, seen through the ones in front of them. */
+      const front = free ? 1 : clamp(seed.seat[2] * 0.62 + 0.5)
+      const lit = free ? 0.9 : clamp(dot(seed.seat, LIGHT) * 0.5 + 0.56)
+      const tone = clamp(mix(0.12, 1, lit) * mix(0.55, 1, front))
+      const strength = (free ? grown * 0.95 : mix(0.26, 0.88, front)) * mix(0.72, 1, lit)
       /* While it grows on the head a seed rises out of the middle. */
       const held = free ? 1 : grown
       const x = free ? seed.at[0] : mix(head.x, seed.at[0], held)
       const y = free ? seed.at[1] : mix(head.y, seed.at[1], held)
-      const strength = depth * (free ? grown : 1)
-      line(x - ax * stalkLength * held, y - ay * stalkLength * held, x, y, 0.00085, strength * 0.85)
-      line(
-        x - ax * stalkLength * held,
-        y - ay * stalkLength * held,
-        x - ax * stalkLength * held * 0.8,
-        y - ay * stalkLength * held * 0.8,
-        0.0019 * seed.scale,
-        strength * 0.9,
-      )
+      const reach = (free ? 0.6 : 0.68 * seed.reach) * r * held
+      const bend = seed.bow * reach * (free ? 0.16 : 1)
+      const point = (t: number): [number, number] => {
+        const off = bend * 4 * t * (1 - t)
+        return [x - ax * reach * t - ay * off, y - ay * reach * t + ax * off]
+      }
+      const [x1, y1] = point(0.42)
+      const [x2, y2] = point(0.86)
+      const [x3, y3] = point(1)
+      line(x, y, x1, y1, 0.0007, strength * 0.72, tone)
+      line(x1, y1, x2, y2, 0.0007, strength * 0.56, tone * 0.86)
+      line(x2, y2, x3, y3, 0.0018 * seed.scale, strength * 0.9, tone * (free ? 0.85 : 0.62))
       const [sx, sy] = seed.side
       const other = cross(seed.axis, seed.side)
-      for (const { angle, spread, length } of seed.hairs) {
+      for (const { angle, spread, length, fine } of seed.hairs) {
         const c = Math.cos(angle)
         const s = Math.sin(angle)
         const ox = sx * c + other[0] * s
         const oy = sy * c + other[1] * s
-        /* Each hair leaves nearly along the stalk and curves outward. */
-        const first = spread * 0.72
+        /* Each hair leaves nearly along the stalk and curves outward until it is almost flat. */
+        const first = spread * 0.6
         const l = length * r * grown
-        const mx = x + (ax * Math.cos(first) + ox * Math.sin(first)) * l * 0.5
-        const my = y + (ay * Math.cos(first) + oy * Math.sin(first)) * l * 0.5
-        const ex = mx + (ax * Math.cos(spread) + ox * Math.sin(spread)) * l * 0.5
-        const ey = my + (ay * Math.cos(spread) + oy * Math.sin(spread)) * l * 0.5
-        line(x, y, mx, my, 0.0009, strength * 0.8)
-        line(mx, my, ex, ey, 0.00075, strength * 0.62)
+        const mx = x + (ax * Math.cos(first) + ox * Math.sin(first)) * l * 0.42
+        const my = y + (ay * Math.cos(first) + oy * Math.sin(first)) * l * 0.42
+        const ex = mx + (ax * Math.cos(spread) + ox * Math.sin(spread)) * l * 0.58
+        const ey = my + (ay * Math.cos(spread) + oy * Math.sin(spread)) * l * 0.58
+        line(x, y, mx, my, 0.00058, strength * 0.6 * fine, tone)
+        line(mx, my, ex, ey, 0.00046, strength * 0.48 * fine, tone)
       }
     }
 
@@ -352,15 +391,15 @@ export class Dandelion {
       const rise = (noise(i * 5.7, 3) * 1.7 + this.time * speed) % 1
       const px = (a * 2 - 1) * half + Math.sin(this.time * 0.3 + i) * 0.02
       const py = mix(1, horizon - 0.22, rise)
-      const s = [0.0024, 0.0036, 0.0052][i % 3] as number
+      const s = [0.0014, 0.002, 0.0028][i % 3] as number
       /* At night the pollen is fireflies, each blinking in its own time, a bright pixel in a
          faint one. */
       const blink = Math.max(0, Math.sin(this.time * (0.9 + (i % 5) * 0.17) + i * 2.1))
       if (night > 0.5) {
         const lit = blink * blink
         line(px - s, py, px + s * 2, py, s * 3, 1.001 + lit * 0.3)
-        line(px, py, px + s, py, s, 1.12 + lit * 0.87)
-      } else line(px, py, px + s, py, s, Math.sin(rise * Math.PI) * 0.85 * (1 - night))
+        line(px, py, px + s, py, s * 1.4, 1.12 + lit * 0.87)
+      } else line(px, py, px + s, py, s, Math.sin(rise * Math.PI) * 0.6 * (1 - night), 0.9)
     }
   }
 }

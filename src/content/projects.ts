@@ -11,10 +11,9 @@ import biomeDrought from "../assets/projects/biome-simulator/drought.png"
 import biomeDroughtMotion from "../assets/projects/biome-simulator/drought.avif"
 import biomeMeadow from "../assets/projects/biome-simulator/meadow.png"
 import biomeMeadowMotion from "../assets/projects/biome-simulator/meadow.avif"
-import adobeMax from "../assets/projects/petsteps/adobe-max.png"
+import adobeMax from "../assets/projects/petsteps/adobe-max.jpg"
 import eirenePhoto from "../assets/projects/relight/eirene-photo.png"
 import eireneRelit from "../assets/projects/relight/eirene-relit.png"
-import eireneRelitMotion from "../assets/projects/relight/eirene-relit.avif"
 import drapery from "../assets/projects/relight/drapery.png"
 import draperyMotion from "../assets/projects/relight/drapery.avif"
 import rewind from "../assets/work/rewind.jpg"
@@ -184,8 +183,8 @@ const main: readonly Project[] = [
         },
         {
           image: eireneRelit,
-          motion: eireneRelitMotion,
-          alt: "The same statue as one hard light travels around it.",
+          alt: "The same statue under one hard light, which follows the pointer.",
+          lit: true,
         },
       ],
     },
@@ -193,15 +192,15 @@ const main: readonly Project[] = [
       label: "How it works",
       facts: [
         {
-          term: "Read the photo",
+          term: "Analysis",
           text: "BiRefNet cuts out the subject, Depth Anything V2 estimates depth, DSINE estimates normals, and an intrinsic decomposition splits albedo from shading.",
         },
         {
-          term: "Light it live",
+          term: "Preview",
           text: "One WebGL fragment shader relights at 60 fps with up to four lights, HDRI ambient and a posterized value study mode.",
         },
         {
-          term: "Make it real",
+          term: "Final render",
           text: "IC-Light relights from the cutout. It starts from the exact preview and is biased toward the key light, so the light lands where it was placed.",
         },
       ],

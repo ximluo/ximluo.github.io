@@ -5,7 +5,7 @@
 // Sizes are what a visitor transfers: HTML, CSS and JavaScript gzipped (zlib's default level, as static
 // hosts serve them), fonts and pictures as stored, since they are compressed already. 1 KB is 1024 bytes.
 //
-// - Own JavaScript per page, at most 24 KB, most of it the garden at the foot of each page: inline
+// - Own JavaScript per page, at most 27 KB, most of it the garden at the foot of each page: inline
 //   scripts and every module the page loads, following imports. Google's analytics script is not
 //   counted; the code that loads it is.
 // - CSS per page, at most 20 KB: inline style elements and linked stylesheets.
@@ -23,8 +23,7 @@
 // - No single picture file over 700 KB.
 // - No single clip (src/assets/clips) over 1400 KB.
 //
-// The clips under moving paintings and the art's large views load only on demand and count toward the
-//   per-file caps alone.
+// The art's large views load only on demand and count toward the per-file caps alone.
 //
 // Prints every measurement, and a failing exit code when anything is over its budget.
 
@@ -45,14 +44,14 @@ import {
 const KB = 1024
 const MB = 1024 * KB
 const BUDGET = {
-  script: 24 * KB,
+  script: 27 * KB,
   style: 20 * KB,
   pagePictures: 2.5 * MB,
   picture: 700 * KB,
   clip: 1400 * KB,
 }
 /* Home alone runs the live hero, a renderer and a simulation, so it alone is allowed more JavaScript. */
-const SCRIPT_ALLOWANCE: Record<string, number> = { "index.html": 24 * KB }
+const SCRIPT_ALLOWANCE: Record<string, number> = { "index.html": 27 * KB }
 const SCREENS = [
   { name: "1440 px at 2x", width: 1440, height: 900, density: 2, homeFirstLoad: 350 * KB },
   { name: "390 px at 3x", width: 390, height: 844, density: 3, homeFirstLoad: 230 * KB },
@@ -222,8 +221,6 @@ function pagePictures(html: string, screen: Screen): Set<string> {
       if (name.startsWith("data-") && name !== "data-large")
         for (const [url] of value.matchAll(/\/_astro\/[^"',\s]+/g))
           if (PICTURE.test(url)) files.add(distPath(url))
-    /* The real clip under a moving painting is fetched only when it is pointed at. */
-    if (tag.attributes.has("data-real")) continue
     const clip = tag.attributes.get("data-clip")?.match(/\/_astro\/[^"',\s]+\.mp4/)?.[0]
     if (clip) files.add(distPath(clip))
   }

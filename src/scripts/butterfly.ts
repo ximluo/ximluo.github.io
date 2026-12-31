@@ -1,7 +1,7 @@
 import { gardenPerches } from "./garden/perches"
 import { BUTTERFLIES, paintButterfly } from "./garden/painting"
 import { clamp } from "./garden/random"
-import { createRenderer } from "./garden/renderer"
+import { createRenderer, LINE_STRIDE } from "./garden/renderer"
 import { afterLoadIdle, reducedMotion } from "./page"
 
 /* One butterfly for the whole site, painted with the garden's own brush.
@@ -38,16 +38,16 @@ function paintPoses(density: number): (kind: number) => HTMLCanvasElement[] {
   easel.width = easel.height = SIZE * density
   const gl = easel.getContext("webgl2", { antialias: false, depth: false })
   if (!gl) return () => []
-  const renderer = createRenderer(gl, [0, 0], true)
+  const renderer = createRenderer(gl, { clear: true })
   const span = 0.078
   const top = 0.5 - span / 2
   const { width, height } = easel
-  renderer.resize({ width, height, half: span / 2, top, span, pixel: 12, detail: 1 })
+  renderer.resize({ width, height, half: span / 2, top, span, grain: 1, fade: [0, 0], detail: 1 })
   return (kind) =>
     POSES.map((open) => {
       renderer.setLayer(0, paintButterfly(0, 0.5, 0, open, kind))
       renderer.paint(0, 0)
-      renderer.show(new Float32Array(6), 0, [0, 0, 0])
+      renderer.show(new Float32Array(LINE_STRIDE), 0, [0, 0, 0])
       const pose = document.createElement("canvas")
       pose.width = pose.height = width
       pose.getContext("2d")?.drawImage(easel, 0, 0)

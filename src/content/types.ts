@@ -16,6 +16,8 @@ export interface Picture {
   alt: string
   /** An animated AVIF of the same clip; `image` is its first frame, used for size and as the fallback. */
   motion?: ImageMetadata
+  /** Lit live by the visitor (src/scripts/statue.ts); `image` shows until then. */
+  lit?: boolean
 }
 
 /** One or two pictures side by side, with an optional caption under them. */

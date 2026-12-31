@@ -12,17 +12,23 @@ const items = await Promise.all(
     const at = async (most: number, quality: number) =>
       (await getImage({ src: piece.image, format: "avif", width: Math.min(width, most), quality }))
         .src
-    return { ...piece, ratio: width / height, small: await at(880, 55), large: await at(1600, 58) }
+    return {
+      ...piece,
+      ratio: width / height,
+      thumb: await at(Math.round((width / height) * 150), 60),
+      small: await at(880, 55),
+      large: await at(1600, 58),
+    }
   }),
 )
 ---
 
-{/* Art as text: the titles run on like a sentence, what each is made of in small type at its shoulder. The pointed title's picture shows by the pointer, and a
+{/* Art as text: the titles run on like a sentence, each after a small picture of itself, what it is made of in small type at its shoulder. The pointed title's picture shows by the pointer, and a
      press opens it over the whole window with what it is and what it won, which is also how a touch
      screen shows it. */}
 <div class="art" data-art>
   <ul class="art__titles">
-    {items.map(({ title, medium, size, award, alt, small, large, ratio }) => (
+    {items.map(({ title, medium, size, award, alt, thumb, small, large, ratio }) => (
       <li class="art__item">
         <button
           class="art__open"
@@ -35,6 +41,13 @@ const items = await Promise.all(
           data-about={size ? `${medium}, ${size}` : medium}
           data-award={award && `${award}, Scholastic Art & Writing Awards`}
         >
+          <img
+            class="art__thumb"
+            src={thumb}
+            alt=""
+            loading="lazy"
+            style={{ aspectRatio: ratio }}
+          />
           <span data-ripple>{title}</span>
           <span class="art__medium">{medium.split(",")[0]}</span>
         </button>
@@ -113,8 +126,17 @@ const items = await Promise.all(
     object-fit: cover;
   }
 
+  /* As tall as the line, so the titles still run on like a sentence. */
+  .art__thumb {
+    display: inline-block;
+    width: auto;
+    height: 1.15em;
+    margin-right: 0.28em;
+    vertical-align: -0.24em;
+  }
+
   .art__medium {
-    margin-left: 0.5em;
+    margin-left: 0.7em;
     font-size: var(--small);
     line-height: 1;
     letter-spacing: 0;

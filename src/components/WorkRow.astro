@@ -1,10 +1,10 @@
 ---
-import Painted from "./Painted.astro"
+import WorkPicture from "./WorkPicture.astro"
 import type { WorkItem } from "../content/work"
 
 interface Props {
   items: readonly WorkItem[]
-  /** Shorter strips for the projects after the first four, whose line shows only when pointed at. */
+  /** Shorter strips for the projects after the first four. */
   small?: boolean
 }
 
@@ -15,8 +15,12 @@ const sizes = small
   : "(max-width: 1023px) calc((100vw - 60px) / 2), 640px"
 ---
 
-{/* Strips that share the row's width. The pointed one opens wide and its paint is wiped off. */}
-<ul class:list={["projects", { "projects--small": small }]}>
+{/* Strips that share the row's width. The pointed one opens until its whole picture shows, and no
+    further, so that the picture is never enlarged. */}
+<ul
+  class:list={["projects", { "projects--small": small }]}
+  style={{ "--open": small ? (items.length > 4 ? 1.34 : 1) : 2.6, "--count": items.length }}
+>
   {items.map((item) => (
     <li class="project-card">
       <a
@@ -26,7 +30,7 @@ const sizes = small
         data-region="work_row"
       >
         <div class="project-card__picture">
-          <Painted item={item} widths={widths} sizes={sizes} />
+          <WorkPicture item={item} widths={widths} sizes={sizes} />
           <span class="project-card__open" aria-hidden="true">
             Open
           </span>
@@ -34,7 +38,9 @@ const sizes = small
         <h3 class="project-card__title">
           <span data-ripple>{item.title}</span>
         </h3>
-        <p class="project-card__line">{item.line.text}</p>
+        <p class="project-card__line">
+          <span>{item.line.text}</span>
+        </p>
       </a>
     </li>
   ))}
@@ -58,18 +64,37 @@ const sizes = small
 
   .project-card__picture {
     position: relative;
+    overflow: clip;
     height: var(--strip, 420px);
+  }
+
+  /* Pointed at, a picture holds still and its foot thins into the page in the hero's grains, which come up a
+     row at a time. */
+  .project-card__picture::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    height: 51px;
+    background: var(--wall);
+    mask: url("../assets/garden/edge.svg") 0 0 / 24px 51px repeat-x;
+    translate: 0 100%;
+    transition: translate 240ms steps(17);
+    pointer-events: none;
   }
 
   .project-card__open {
     position: absolute;
     z-index: 2;
-    left: 12px;
-    bottom: 12px;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
     padding: 4px 14px 5px;
     border-radius: 99px;
-    background: #fff;
-    color: var(--ink);
+    border: 1.5px solid #fff;
+    color: #fff;
+    /* Hollow, so a soft shade behind the line and the letters keeps them readable on a pale picture. */
+    filter: drop-shadow(0 0 5px rgb(2 20 44 / 0.55)) drop-shadow(0 0 1px rgb(2 20 44 / 0.5));
     font-size: var(--small);
     line-height: var(--small-line);
     opacity: 0;
@@ -95,45 +120,58 @@ const sizes = small
 
   .projects--small {
     --strip: 200px;
+    container-type: inline-size;
   }
 
   .projects--small .project-card__line {
-    height: var(--small-line);
-    white-space: nowrap;
-    opacity: 0;
-    transition: opacity 260ms var(--ease-out);
+    height: auto;
   }
 
-  .projects--small .project-card:focus-within .project-card__line {
-    opacity: 1;
+  /* As wide as its strip is at its narrowest, while another is open, so that its words stay put. */
+  .projects--small .project-card__line span {
+    display: block;
+    width: calc((100cqi - (var(--count) - 1) * var(--gutter)) / (var(--count) - 1 + var(--open)));
   }
 
   .project-card:focus-within {
-    --bare: 1;
-    flex-grow: 2.6;
+    flex-grow: var(--open);
   }
 
   .project-card__link:focus-visible .project-card__open {
     opacity: 1;
   }
 
-  /* Without a pointer, a picture in the middle of the screen shows itself (src/scripts/work.ts). */
-  .project-card[data-bare] {
-    --bare: 1;
+  .project-card__link:focus-visible {
+    outline: none;
+  }
+
+  .project-card__link:focus-visible .project-card__picture {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .project-card__link:focus-visible .project-card__picture::after {
+    translate: none;
   }
 
   @media (hover: hover) {
     .project-card:hover {
-      --bare: 1;
-      flex-grow: 2.6;
+      flex-grow: var(--open);
     }
 
     .project-card__link:hover .project-card__open {
       opacity: 1;
     }
 
-    .projects--small .project-card:hover .project-card__line {
-      opacity: 1;
+    .project-card__link:hover .project-card__picture::after {
+      translate: none;
+    }
+  }
+
+  /* The narrowest strips take a line more. */
+  @media (max-width: 1099px) {
+    .project-card__line {
+      height: calc(var(--small-line) * 4);
     }
   }
 
@@ -171,13 +209,19 @@ const sizes = small
       line-height: var(--small-line);
     }
 
+    /* The same size as the title here, so it is set a little apart. */
     .projects--small .project-card__line {
-      display: none;
+      margin-top: 3px;
+    }
+
+    .projects--small .project-card__line span {
+      width: auto;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .project-card {
+    .project-card,
+    .project-card__picture::after {
       transition: none;
     }
   }

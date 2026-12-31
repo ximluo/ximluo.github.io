@@ -2,7 +2,7 @@ import type { ImageMetadata } from "astro"
 import type { Line } from "./types"
 import { clip, type Clip } from "../lib/clips"
 import biome from "../assets/clips/biome-simulator.jpg"
-import petsteps from "../assets/work/petsteps.png"
+import petsteps from "../assets/work/petsteps.jpg"
 import relight from "../assets/work/relight.png"
 import rewind from "../assets/work/rewind.jpg"
 import splat from "../assets/projects/gaussian-splat-viewer/bicycle.jpg"
@@ -10,7 +10,7 @@ import cuda from "../assets/work/cuda-dragon.jpg"
 import neuroscent from "../assets/work/neuroscent.jpg"
 import paperworld from "../assets/clips/paperworld.jpg"
 import cherryTree from "../assets/work/explorations.jpg"
-import portals from "../assets/projects/explorations/portals-spring.jpg"
+import portals from "../assets/work/portals.jpg"
 import painterly from "../assets/projects/explorations/painterly-painting.png"
 import undertone from "../assets/clips/undertone.jpg"
 import miniMinecraft from "../assets/projects/explorations/mini-minecraft.png"
@@ -50,13 +50,15 @@ export const selected: readonly WorkItem[] = [
     title: "NeuroScent",
     line: { text: "Brain-driven scent in XR. MIT Reality Hack hardware winner." },
     image: neuroscent,
-    focus: 18,
+    focus: 26,
     alt: "A headset wearer with a scent device in front of a virtual orchard.",
   },
   {
     id: "relight",
     title: "Relight",
-    line: { text: "Relights one photo live with machine learning." },
+    line: {
+      text: "Turns photos into live, relightable surfaces with neural nets and WebGL.",
+    },
     image: relight,
     clip: clip("relight"),
     alt: "A marble statue in heavy drapery shown three times, each under a different light.",
@@ -75,14 +77,14 @@ export const more: readonly WorkItem[] = [
   {
     id: "rewind",
     title: "Rewind",
-    line: { text: "Walkable Gaussian splat memories, HackMIT winner" },
+    line: { text: "Walkable 3D memories, HackMIT winner" },
     image: rewind,
     alt: "A memory gallery floating in a living room in mixed reality.",
   },
   {
     id: "paperworld",
     title: "Paperworld",
-    line: { text: "An origami solver that folds flowers from their crease patterns" },
+    line: { text: "An origami solver for paper flowers" },
     image: paperworld,
     clip: clip("paperworld"),
     alt: "A paper flower folding itself on a blue origami pond.",
@@ -90,21 +92,21 @@ export const more: readonly WorkItem[] = [
   {
     id: "cuda-path-tracer",
     title: "CUDA Path Tracer",
-    line: { text: "Path-traced glass and subsurface light on the GPU" },
+    line: { text: "3D scenes, path-traced on the GPU" },
     image: cuda,
     alt: "A glass dragon on a checkered cloth, rendered by the path tracer.",
   },
   {
     id: "cherry-tree",
     title: "Sakuya’s Cherry Tree",
-    line: { text: "A watercolor and ink shrine drawn with custom shaders in Unity" },
+    line: { text: "A watercolor shrine in Unity" },
     image: cherryTree,
     alt: "A watercolor cherry tree beside a shrine gate and a stone lantern.",
   },
   {
     id: "painterly",
     title: "Painterly",
-    line: { text: "Turns a photo into a painting, one brush stroke at a time" },
+    line: { text: "A brush-stroke renderer for photos" },
     image: painterly,
     clip: clip("painterly"),
     alt: "A swan spreading its wings on dark water, painted in brush strokes.",
@@ -114,12 +116,12 @@ export const more: readonly WorkItem[] = [
     title: "Portals Through the Seasons",
     line: { text: "A VR walk from winter into spring" },
     image: portals,
-    alt: "A glowing portal in a spring meadow under cherry trees.",
+    alt: "A glowing portal in a snowy forest under the northern lights.",
   },
   {
     id: "gaussian-splat-viewer",
     title: "Gaussian Splat Viewer",
-    line: { text: "A million splats in real time, in the browser" },
+    line: { text: "A million splats, live in the browser" },
     image: splat,
     alt: "A bicycle on a patch of grass, rendered from Gaussian splats.",
   },

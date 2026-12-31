@@ -6,7 +6,7 @@
   }
 }
 
-/* The old page breaks into pixels and the new one is behind it. Named parts move from where they were to where they are: the header
+/* The old page thins out into an ordered screen, as the hero does at its foot, and the new one is behind it. Named parts move from where they were to where they are: the header
    name and nav hold still, the section underline slides to its new item. */
 ::view-transition-group(*),
 ::view-transition-old(*),
@@ -27,14 +27,14 @@
 
 ::view-transition-old(root) {
   z-index: 1;
-  mask: url("../assets/painted/wipe.webp") 0 0 / auto 100% no-repeat;
-  animation: page-breaks var(--page-fade) steps(24) both;
+  mask: url("../assets/garden/wipe.webp") 0 0 / auto 24px repeat-y;
+  animation: page-thins var(--page-fade) linear both;
 }
 
-/* A window wider than twice its height is wider than the mask's solid part. */
-@media (min-aspect-ratio: 2 / 1) {
+/* The mask's solid part is 2600px wide. */
+@media (min-width: 2560px) {
   ::view-transition-old(root) {
-    mask-size: 500% 100%;
+    mask-size: auto 48px;
   }
 }
 
@@ -53,7 +53,7 @@
   }
 }
 
-@keyframes page-breaks {
+@keyframes page-thins {
   to {
     mask-position: 100% 0;
   }

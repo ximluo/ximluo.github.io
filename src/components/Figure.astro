@@ -21,13 +21,14 @@ const sizes = pair
 
 <figure class:list={["figure", { "figure--pair": pair, "figure--captioned": caption }]}>
   <div class:list={["figure__pictures", { "figure__pictures--hug": hug }]}>
-    {pictures.map(({ image, alt, motion }, position) => (
+    {pictures.map(({ image, alt, motion, lit }, position) => (
       <Media
         class="figure__picture"
         style={{ "--aspect": image.width / image.height }}
         layouts={[{ image, widths, sizes }]}
         alt={alt}
         motion={motion}
+        data-lit={lit}
         {...(hero && position === 0 ? ({ loading: "eager", fetchpriority: "high" } as const) : {})}
       />
     ))}

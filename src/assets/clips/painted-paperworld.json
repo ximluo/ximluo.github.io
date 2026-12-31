@@ -1,9 +1,0 @@
-{
-  "width": 600,
-  "height": 400,
-  "duration": 8,
-  "codecs": {
-    "av1": "av01.0.01M.08",
-    "h264": "avc1.64001f"
-  }
-}

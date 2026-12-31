@@ -1,0 +1,44 @@
+---
+import Media from "./Media.astro"
+import type { WorkItem } from "../content/work"
+import "../styles/clip.css"
+
+interface Props {
+  item: WorkItem
+  widths: readonly number[]
+  sizes: string
+}
+
+/* A project's picture as it is, which plays its clip when it has one (src/scripts/work.ts). */
+const { item, widths, sizes } = Astro.props
+const { image, clip, alt, focus = 50, quiet } = item
+---
+
+<div
+  class:list={["work-picture", { "work-picture--quiet": quiet }]}
+  style={{ "--focus": `${focus}%` }}
+  data-clip={clip && JSON.stringify(clip)}
+>
+  <Media layouts={[{ image, widths, sizes }]} alt={alt} />
+</div>
+
+<script src="../scripts/work.ts"></script>
+
+<style>
+  .work-picture {
+    height: 100%;
+    overflow: clip;
+  }
+
+  .work-picture :global(picture) {
+    height: 100%;
+  }
+
+  .work-picture :global(:is(img, video)) {
+    object-position: var(--focus) 50%;
+  }
+
+  .work-picture--quiet {
+    filter: saturate(0.6) contrast(0.92) brightness(0.96);
+  }
+</style>

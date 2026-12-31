@@ -19,7 +19,7 @@ const config: ClipConfig = {
       source: "biome-simulator/year-1440x960.mp4",
       size: [1280, 854],
       fps: 24,
-      crf: 55,
+      crf: 50,
       loop: "seamless",
       firstFrame: true,
     },
@@ -58,24 +58,6 @@ const config: ClipConfig = {
       loop: "pingpong",
       firstFrame: true,
     },
-    // The same five, repainted frame by frame with the garden's brush (scripts/repaint.ts), for the pictures
-    // at rest: as large as their strips stand closed.
-    ...(
-      [
-        ["biome-simulator", [800, 534]],
-        ["relight", [800, 534]],
-        ["paperworld", [600, 400]],
-        ["painterly", [600, 400]],
-        ["undertone", [600, 400]],
-      ] as const
-    ).map(([id, size]) => ({
-      id: `painted-${id}`,
-      source: `painted/${id}.mp4`,
-      size,
-      fps: 10,
-      crf: 56,
-      loop: id === "undertone" ? ("pingpong" as const) : ("seamless" as const),
-    })),
   ],
 }
 

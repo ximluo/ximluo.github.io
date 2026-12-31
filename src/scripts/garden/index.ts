@@ -3,7 +3,6 @@ import { Dandelion } from "./dandelion"
 import { Letters } from "./letters"
 import {
   CLIMB,
-  depthAt,
   footLayout,
   layoutFor,
   moonOf,
@@ -12,11 +11,12 @@ import {
   SPECIES,
   type Layout,
   type Plant,
-  type Root,
 } from "./painting"
+import { depthAt } from "./land"
 import { gardenPerches } from "./perches"
 import { clamp, mix, smooth } from "./random"
 import { BENDS, createRenderer } from "./renderer"
+import type { Root } from "./strokes"
 
 /* The garden: the hero on Home, and the strip of the same meadow at the foot of every page. It is an oil
    painting made of strokes, with a dandelion clock in front of it. A breeze
@@ -39,6 +39,11 @@ const STORE = "garden"
 const PAINT_PIXELS = 2_600_000
 const SHOW_PIXELS = 6_000_000
 const TAP_SLOP = 12
+/** Steps from the deepest blue to white that the meadow is printed in. */
+const INKS = 4
+/** How far the picture takes to thin out into the page, in CSS pixels. */
+const HERO_FADE = 84
+const FOOT_FADE = 44
 
 function remembered(): Plant[] {
   try {
@@ -69,10 +74,7 @@ function mount(root: HTMLElement): void {
   })
   if (!canvas || !blow || !gl) return
 
-  /* Where it meets the page the picture breaks into pixels: the hero at its bottom, a page's foot at its
-     top. */
-  const breaks = foot ? ([3, 0] as const) : ([0, 4] as const)
-  let renderer = createRenderer(gl, breaks)
+  let renderer = createRenderer(gl, { inks: INKS })
   let layout: Layout = foot ? footLayout(0.9) : layoutFor(1.6)
   /* CSS pixels to one unit of the picture, and how far down the picture the canvas begins. */
   let unit = 1
@@ -199,7 +201,10 @@ function mount(root: HTMLElement): void {
       half: layout.half,
       top,
       span: height / unit,
-      pixel: Math.round((foot ? 8 : width < 600 ? 9 : 12) * ratio),
+      /* A little finer on a phone and at a page's foot, where the picture is smaller. */
+      grain: Math.max(2, Math.round((foot || width < 600 ? 2 : 2.5) * ratio)),
+      /* The hero thins out into the page at its bottom, a page's foot at its top. */
+      fade: foot ? [FOOT_FADE * ratio, 0] : [0, Math.min(height * 0.1, HERO_FADE) * ratio],
       detail: share * detail,
     })
   }
@@ -263,7 +268,12 @@ function mount(root: HTMLElement): void {
     dandelion.draw(night)
     const moon = moonOf(layout)
     const { moonDrop, dark } = sky()
-    renderer.show(dandelion.lines, dandelion.count, [moon.x, moon.y + moonDrop, dark])
+    renderer.show(
+      dandelion.lines,
+      dandelion.count,
+      [moon.x, moon.y + moonDrop, dark],
+      foot ? [0, 0, 0] : [layout.head.x, layout.head.y, layout.head.radius],
+    )
     root.dataset["live"] = ""
   }
 
@@ -412,7 +422,7 @@ function mount(root: HTMLElement): void {
   })
   canvas.addEventListener("webglcontextrestored", () => {
     lost = false
-    renderer = createRenderer(gl, breaks)
+    renderer = createRenderer(gl, { inks: INKS })
     arrange()
     wake()
   })

@@ -3,7 +3,6 @@ import alive from "../assets/art/alive.jpg"
 import ashen from "../assets/art/ashen.jpg"
 import checkmate from "../assets/art/checkmate.jpg"
 import crown from "../assets/art/crown.jpg"
-import crystalline from "../assets/art/crystalline.jpg"
 import pose from "../assets/art/pose.jpg"
 import raptor from "../assets/art/raptor.jpg"
 import silverSpoon from "../assets/art/silver-spoon.jpg"
@@ -52,13 +51,6 @@ export const pieces: readonly Piece[] = [
     award: "Silver Key",
     image: silverSpoon,
     alt: "Charcoal drawing of a porcelain doll with curly hair among silver candlesticks.",
-  },
-  {
-    title: "Crystalline",
-    medium: "Still life photography",
-    award: "Silver Key",
-    image: crystalline,
-    alt: "Black and white photo of a crystal ball on a lit plinth, a band of light across it.",
   },
   {
     title: "Checkmate",
